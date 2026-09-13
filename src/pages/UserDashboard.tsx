@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 
 import { Button } from "@/components/ui/button";
-import { Suspense, lazy, useState, useCallback, useMemo } from "react";
+import { Suspense, useState, useCallback, useMemo } from "react";
+import { lazyWithReload } from "@/utils/lazyWithReload";
 import { BsFillClipboard2PlusFill } from "react-icons/bs";
 import { useNavigate } from "react-router-dom";
 import {
@@ -11,7 +12,7 @@ import {
 import { getProjectProgress } from "@/utils/projectProgress";
 
 // Lazy load tab components for code splitting
-const ProjectDataTable = lazy(
+const ProjectDataTable = lazyWithReload(
   () => import("@/components/Deshboard/UserDashboard/ProjectDataTable"),
 );
 
@@ -120,7 +121,7 @@ const UserDashboard = () => {
 
       {/* stat cards */}
       <div className="mt-2 mb-5 pt-3 border-t border-gray-200">
-        {/* Three across even on a phone — stacking them pushed the project
+        {/* Three across even on a phone â€” stacking them pushed the project
             list below the fold on every visit. */}
         <div className="grid grid-cols-3 gap-2 sm:gap-4">
           <div className="bg-blue-50 p-3 sm:p-4 rounded-lg">
@@ -128,7 +129,7 @@ const UserDashboard = () => {
               Total Projects
             </div>
             <div className="text-xl sm:text-2xl font-semibold mt-1">
-              {isLoadingStats ? "—" : stats.totalProjects}
+              {isLoadingStats ? "â€”" : stats.totalProjects}
             </div>
           </div>
           <div className="bg-green-50 p-3 sm:p-4 rounded-lg">
@@ -136,7 +137,7 @@ const UserDashboard = () => {
               Active Proposals
             </div>
             <div className="text-xl sm:text-2xl font-semibold mt-1">
-              {isLoadingStats ? "—" : stats.activeProposals}
+              {isLoadingStats ? "â€”" : stats.activeProposals}
             </div>
           </div>
           <div className="bg-purple-50 p-3 sm:p-4 rounded-lg">
@@ -144,11 +145,11 @@ const UserDashboard = () => {
               Completion Rate
             </div>
             <div className="text-xl sm:text-2xl font-semibold mt-1">
-              {isLoadingStats ? "—" : `${stats.completionRate}%`}
+              {isLoadingStats ? "â€”" : `${stats.completionRate}%`}
             </div>
             <div className="hidden sm:block text-xs text-purple-500 mt-0.5">
               {isLoadingStats
-                ? " "
+                ? "Â "
                 : stats.activeProjectCount > 0
                   ? `Average across ${stats.activeProjectCount} active project${stats.activeProjectCount === 1 ? "" : "s"}`
                   : "No active projects yet"}
@@ -179,7 +180,7 @@ const UserDashboard = () => {
         </nav>
 
         {/* `backTo` asks the navbar for a way back to this dashboard, which
-            /new-project has none of on its own — it is a main page, so Back is
+            /new-project has none of on its own â€” it is a main page, so Back is
             normally hidden there. Carried in the navigation state rather than
             set on the route, so the same page opened from the floating menu
             stays as it was. */}

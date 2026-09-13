@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
+﻿import React, { Suspense, useEffect, useRef, useState } from "react";
+import { lazyWithReload } from "@/utils/lazyWithReload";
 // import { useNavigate } from "react-router-dom";
 import {
   // ArrowLeft,
@@ -16,28 +17,28 @@ import {
 } from "lucide-react";
 import { Loader } from "@/components/ui/loader";
 
-const OwnerControlsTab = lazy(() =>
+const OwnerControlsTab = lazyWithReload(() =>
   import("@/components/ProfileSetting/OwnerControlsTab").then((module) => ({
     default: module.OwnerControlsTab,
   })),
 );
-const NotificationSettingsTab = lazy(() =>
+const NotificationSettingsTab = lazyWithReload(() =>
   import("@/components/ProfileSetting/NotificationSettingsTab").then(
     (module) => ({ default: module.NotificationSettingsTab }),
   ),
 );
-const SecuritySettingsCard = lazy(() =>
+const SecuritySettingsCard = lazyWithReload(() =>
   import("@/components/ProfileSetting/SecuritySettingsCard").then((module) => ({
     default: module.SecuritySettingsCard,
   })),
 );
-const MasterScheduleTab = lazy(
+const MasterScheduleTab = lazyWithReload(
   () => import("@/components/ProfileSetting/MasterScheduleTab"),
 );
-const MasterContractTab = lazy(
+const MasterContractTab = lazyWithReload(
   () => import("@/components/ProfileSetting/MasterContractTab"),
 );
-const AmendmentContractTab = lazy(
+const AmendmentContractTab = lazyWithReload(
   () => import("@/components/ProfileSetting/AmendmentContractTab"),
 );
 
@@ -109,7 +110,7 @@ export function ProfileSettings() {
 
   // Populate from the server's copy, falling back to the session's while it
   // loads. The persisted Redux user is only written at login, so anything
-  // changed since — or in another browser — was missing from it, which is why
+  // changed since â€” or in another browser â€” was missing from it, which is why
   // Country and State/Region rendered blank on a record that had both stored.
   const { data: freshUser } = useGetMeQuery();
 
@@ -118,7 +119,7 @@ export function ProfileSettings() {
    * account and not on every emission.
    *
    * `freshUser` is a new object each time the query refetches, and `user`
-   * changes the moment a save writes back to Redux — so this effect re-ran
+   * changes the moment a save writes back to Redux â€” so this effect re-ran
    * straight after Save and overwrote the fields with whichever copy answered
    * first. That is the reset being seen: the values were saved correctly, but
    * the form was being repopulated from a copy that had not caught up, so
@@ -126,7 +127,7 @@ export function ProfileSettings() {
    * it, since the state list is keyed on the country.
    *
    * Seeded from the session so the form is not empty on arrival, then filled
-   * once more when the server's copy lands — and left alone after that.
+   * once more when the server's copy lands â€” and left alone after that.
    */
   const filledFromRef = useRef<string | null>(null);
 
@@ -267,7 +268,7 @@ export function ProfileSettings() {
     children: React.ReactNode;
     isActive: boolean;
     /** Stretch to share the row evenly (used when there are few enough tabs
-        to fit without scrolling — i.e. the client view). */
+        to fit without scrolling â€” i.e. the client view). */
     fill?: boolean;
   }) => (
     <button
@@ -306,7 +307,7 @@ export function ProfileSettings() {
       <div className="grid grid-cols-12 gap-6">
         {/* Sidebar */}
         <div className="col-span-12 md:col-span-4 lg:col-span-3">
-          {/* Bottom padding is trimmed on a phone only — with the status block
+          {/* Bottom padding is trimmed on a phone only â€” with the status block
               moved up beside the avatar there was a band of empty card left
               under the role line. `md` keeps the original py-6. */}
           <Card className="border-2 border-gray-300 shadow-lg pb-2 md:pb-6">
@@ -314,8 +315,8 @@ export function ProfileSettings() {
               <div className="flex flex-col items-center space-y-4">
                 {/* On a phone the avatar is flanked by the account status, which
                     fills the empty space either side of it and lets the block
-                    that used to sit under the separator — and the band of white
-                    it left below the card — go away entirely. From `md` up the
+                    that used to sit under the separator â€” and the band of white
+                    it left below the card â€” go away entirely. From `md` up the
                     avatar is centred on its own and the status keeps its
                     original place further down.
 
@@ -363,7 +364,7 @@ export function ProfileSettings() {
                     Role: {user?.role}
                   </h3>
                 </div>
-                {/* Hidden on a phone — the same information is shown beside the
+                {/* Hidden on a phone â€” the same information is shown beside the
                     avatar above, and keeping this as well is what left the
                     empty strip at the bottom of the card. */}
                 <div className="hidden w-full space-y-4 md:block">
@@ -389,7 +390,7 @@ export function ProfileSettings() {
         <div className="col-span-12 md:col-span-8 lg:col-span-9">
           <div className="mb-6">
             {isClient ? (
-              /* Only three tabs — they fit on one row at every width, so no
+              /* Only three tabs â€” they fit on one row at every width, so no
                  scroll arrows. Each stretches to share the space evenly. */
               <div className="flex gap-1 sm:gap-2 bg-gray-100 p-1 rounded-lg">
                 <TabButton
@@ -512,7 +513,7 @@ export function ProfileSettings() {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {/* Name row. The middle column is narrower than the other
-                        two but still has to fit its own label — at 80px
+                        two but still has to fit its own label â€” at 80px
                         "Middle Name" wrapped onto a second line, which pushed
                         its input below the ones either side of it. */}
                     <div className="grid grid-cols-1 md:grid-cols-[1fr_160px_1fr] gap-4">
@@ -601,7 +602,7 @@ export function ProfileSettings() {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="stateRegion">State/Region</Label>
-                        {/* Whatever was saved before stays selected — the value
+                        {/* Whatever was saved before stays selected â€” the value
                             is the state's name either way, and the control falls
                             back to a text box for countries the API has no list
                             for, so an existing entry is never lost. */}

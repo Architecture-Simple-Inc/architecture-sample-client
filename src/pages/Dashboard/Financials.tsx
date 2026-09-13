@@ -1,13 +1,14 @@
-import { Suspense, lazy } from "react";
+﻿import { Suspense } from "react";
+import { lazyWithReload } from "@/utils/lazyWithReload";
 import { useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 // import { Loader2 } from "lucide-react";
 import CommonWrapper from "@/common/CommonWrapper";
 import { Loader } from "@/components/ui/loader";
 
-const FinancialOverviewTab = lazy(() => import("@/components/Deshboard/Finacials/FinacialsTabItem/FinancialOverviewTab"));
-const PayrollManagementTab = lazy(() => import("@/components/Deshboard/Finacials/FinacialsTabItem/Payroll Management Tab/PayrollManagementTab"));
-const ProjectFinancialTracking = lazy(() => import("@/components/Deshboard/Finacials/FinacialsTabItem/ProjectFinancialTracking"));
+const FinancialOverviewTab = lazyWithReload(() => import("@/components/Deshboard/Finacials/FinacialsTabItem/FinancialOverviewTab"));
+const PayrollManagementTab = lazyWithReload(() => import("@/components/Deshboard/Finacials/FinacialsTabItem/Payroll Management Tab/PayrollManagementTab"));
+const ProjectFinancialTracking = lazyWithReload(() => import("@/components/Deshboard/Finacials/FinacialsTabItem/ProjectFinancialTracking"));
 
 const TabLoader = () => <Loader fullScreen={false} />;
 

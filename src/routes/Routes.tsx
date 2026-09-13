@@ -1,62 +1,63 @@
-import { createBrowserRouter } from "react-router-dom";
-import React, { Suspense, lazy } from "react";
+﻿import { createBrowserRouter } from "react-router-dom";
+import React, { Suspense } from "react";
+import { lazyWithReload } from "@/utils/lazyWithReload";
 import App from "../App";
 import { Loader2 } from "lucide-react";
 
 // Lazy load page components
-const Home = lazy(() => import("../pages/Home"));
-const About = lazy(() => import("../pages/About"));
-const Contact = lazy(() => import("../pages/Contact"));
-const NotFound = lazy(() => import("../pages/NotFound"));
-const AdminDashboard = lazy(() => import("@/pages/Admin/AdminDashboard"));
-const Login = lazy(() => import("@/pages/Login"));
-const Signup = lazy(() => import("@/pages/Signup"));
-const Services = lazy(() => import("@/pages/Services"));
-const NewsFeed = lazy(() => import("@/pages/NewsFeed"));
-const WorldProject = lazy(() => import("@/pages/WorldProject"));
-const NewProject = lazy(() => import("@/pages/NewProject"));
-const Portfolio = lazy(() => import("@/pages/Portfolio"));
-const Terms = lazy(() => import("@/pages/Terms"));
-const Privacy = lazy(() => import("@/pages/Privacy"));
-const MediaCopyright = lazy(() => import("@/pages/MediaCopyright"));
-const DashboardLayout = lazy(() => import("@/Layout/DashboardLayout"));
-const Dashboard = lazy(() => import("@/pages/Dashboard/Dashboard"));
-const AdminLayout = lazy(() => import("@/Layout/AdminLayout"));
-const NewProposal = lazy(() => import("@/pages/Dashboard/NewProposal"));
-const ProfileSettings = lazy(() =>
+const Home = lazyWithReload(() => import("../pages/Home"));
+const About = lazyWithReload(() => import("../pages/About"));
+const Contact = lazyWithReload(() => import("../pages/Contact"));
+const NotFound = lazyWithReload(() => import("../pages/NotFound"));
+const AdminDashboard = lazyWithReload(() => import("@/pages/Admin/AdminDashboard"));
+const Login = lazyWithReload(() => import("@/pages/Login"));
+const Signup = lazyWithReload(() => import("@/pages/Signup"));
+const Services = lazyWithReload(() => import("@/pages/Services"));
+const NewsFeed = lazyWithReload(() => import("@/pages/NewsFeed"));
+const WorldProject = lazyWithReload(() => import("@/pages/WorldProject"));
+const NewProject = lazyWithReload(() => import("@/pages/NewProject"));
+const Portfolio = lazyWithReload(() => import("@/pages/Portfolio"));
+const Terms = lazyWithReload(() => import("@/pages/Terms"));
+const Privacy = lazyWithReload(() => import("@/pages/Privacy"));
+const MediaCopyright = lazyWithReload(() => import("@/pages/MediaCopyright"));
+const DashboardLayout = lazyWithReload(() => import("@/Layout/DashboardLayout"));
+const Dashboard = lazyWithReload(() => import("@/pages/Dashboard/Dashboard"));
+const AdminLayout = lazyWithReload(() => import("@/Layout/AdminLayout"));
+const NewProposal = lazyWithReload(() => import("@/pages/Dashboard/NewProposal"));
+const ProfileSettings = lazyWithReload(() =>
   import("@/pages/ProfileSettings").then((module) => ({
     default: module.ProfileSettings,
   })),
 );
-const Media = lazy(() => import("@/pages/Dashboard/Media"));
-const Financials = lazy(() => import("@/pages/Dashboard/Financials"));
-const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
-const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
-const CreatePassword = lazy(() => import("@/pages/CreatePassword"));
-const NewsFeedDetails = lazy(() => import("@/pages/NewsFeedDetails"));
-const WorldProjectDetails = lazy(() => import("@/pages/WorldProjectDetails"));
-const VerifyEmail = lazy(() => import("@/pages/VerifyEmail"));
-const MeetingJoin = lazy(() => import("@/pages/MeetingJoin"));
-const UserDashboard = lazy(() => import("@/pages/UserDashboard"));
-const Employees = lazy(() => import("@/pages/Dashboard/Employees"));
-const NewDynamicProposalPage = lazy(
+const Media = lazyWithReload(() => import("@/pages/Dashboard/Media"));
+const Financials = lazyWithReload(() => import("@/pages/Dashboard/Financials"));
+const ForgotPassword = lazyWithReload(() => import("@/pages/ForgotPassword"));
+const ResetPassword = lazyWithReload(() => import("@/pages/ResetPassword"));
+const CreatePassword = lazyWithReload(() => import("@/pages/CreatePassword"));
+const NewsFeedDetails = lazyWithReload(() => import("@/pages/NewsFeedDetails"));
+const WorldProjectDetails = lazyWithReload(() => import("@/pages/WorldProjectDetails"));
+const VerifyEmail = lazyWithReload(() => import("@/pages/VerifyEmail"));
+const MeetingJoin = lazyWithReload(() => import("@/pages/MeetingJoin"));
+const UserDashboard = lazyWithReload(() => import("@/pages/UserDashboard"));
+const Employees = lazyWithReload(() => import("@/pages/Dashboard/Employees"));
+const NewDynamicProposalPage = lazyWithReload(
   () => import("@/pages/Dashboard/NewDynamicProposal"),
 );
-const Proposals = lazy(() => import("@/pages/Dashboard/Proposals"));
-const NewInquiryPage = lazy(() => import("@/pages/Dashboard/NewInquiries"));
-const NewInquiriesListPage = lazy(
+const Proposals = lazyWithReload(() => import("@/pages/Dashboard/Proposals"));
+const NewInquiryPage = lazyWithReload(() => import("@/pages/Dashboard/NewInquiries"));
+const NewInquiriesListPage = lazyWithReload(
   () => import("@/pages/Dashboard/NewInquiriesList"),
 );
-const TimecardsPage = lazy(() => import("@/pages/Dashboard/TimecardsPage"));
-const MyTimecard = lazy(() => import("@/pages/Dashboard/MyTimecard"));
-const Teams = lazy(() => import("@/pages/Dashboard/Teams"));
-const RefundRequests = lazy(() => import("@/pages/Dashboard/RefundRequests"));
-const ConsultationRefunds = lazy(
+const TimecardsPage = lazyWithReload(() => import("@/pages/Dashboard/TimecardsPage"));
+const MyTimecard = lazyWithReload(() => import("@/pages/Dashboard/MyTimecard"));
+const Teams = lazyWithReload(() => import("@/pages/Dashboard/Teams"));
+const RefundRequests = lazyWithReload(() => import("@/pages/Dashboard/RefundRequests"));
+const ConsultationRefunds = lazyWithReload(
   () => import("@/pages/Dashboard/ConsultationRefunds"),
 );
-const ClientUsers = lazy(() => import("@/pages/Dashboard/ClientUsers"));
-const AdjustRates = lazy(() => import("@/pages/Dashboard/AdjustRates"));
-const ArchivedProjects = lazy(
+const ClientUsers = lazyWithReload(() => import("@/pages/Dashboard/ClientUsers"));
+const AdjustRates = lazyWithReload(() => import("@/pages/Dashboard/AdjustRates"));
+const ArchivedProjects = lazyWithReload(
   () => import("@/pages/Dashboard/ArchivedProjects"),
 );
 
@@ -345,7 +346,7 @@ const routes = createBrowserRouter([
       },
       {
         // The employee's own card, opened from a rejection notification. Not
-        // owned by any dashboard section — see MyTimecard for why.
+        // owned by any dashboard section â€” see MyTimecard for why.
         path: "my-timecard/:timecardId",
         element: (
           <SuspenseWrapper>

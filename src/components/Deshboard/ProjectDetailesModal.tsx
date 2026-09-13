@@ -5,7 +5,8 @@ import {
   useDecideInquiryMutation,
   useResendInquiryInviteMutation,
 } from "@/redux/api/adminDashboard/proposalApi";
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { lazyWithReload } from "@/utils/lazyWithReload";
 import {
   FolderKanban,
   Info,
@@ -18,13 +19,18 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-// Tab components
-const ProjectInformationTab = lazy(
+// Tab components. `lazyWithReload` rather than `lazy`: these chunks are only
+// fetched when a tab is opened, which can be long after the page loaded — and
+// a deploy in between leaves this build asking for filenames that no longer
+// exist. See the helper.
+const ProjectInformationTab = lazyWithReload(
   () => import("./tabs/ProjectInformationTab"),
 );
-const ContractsTab = lazy(() => import("./tabs/ContractsTab"));
-const ProjectMgmtTab = lazy(() => import("./tabs/ProjectMgmtTab"));
-const MeetingRequestTab = lazy(() => import("./tabs/MeetingRequestTab"));
+const ContractsTab = lazyWithReload(() => import("./tabs/ContractsTab"));
+const ProjectMgmtTab = lazyWithReload(() => import("./tabs/ProjectMgmtTab"));
+const MeetingRequestTab = lazyWithReload(
+  () => import("./tabs/MeetingRequestTab"),
+);
 
 import { useAppSelector } from "@/hooks/useRedux";
 import { selectCurrentUser } from "@/redux/features/auth/authSlice";
