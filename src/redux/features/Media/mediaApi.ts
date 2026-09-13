@@ -71,6 +71,26 @@ export const mediaApi = baseApi.injectEndpoints({
       ],
     }),
 
+    //   REORDER the gallery. `assetIds` is every asset, first to last — the
+    //   first one leads the card in a listing and opens the detail page.
+    reorderMediaAssets: builder.mutation<
+      { status: string; message: string; data: unknown[] },
+      { mediaId: string; assetIds: string[] }
+    >({
+      query: ({ mediaId, assetIds }) => ({
+        url: `/media/${mediaId}/assets/order`,
+        method: "PATCH",
+        body: { assetIds },
+      }),
+      // LIST too: the lead image is what every listing card shows, so the order
+      // changing here changes the newsfeed, portfolio and world-project routes
+      // as much as it changes the item being edited.
+      invalidatesTags: (_result, _error, { mediaId }) => [
+        { type: "Media" as const, id: mediaId },
+        { type: "Media" as const, id: "LIST" },
+      ],
+    }),
+
     //   DELETE single asset from media
     deleteMediaAsset: builder.mutation<any, { mediaId: string; assetId: string }>({
       query: ({ mediaId, assetId }) => ({
@@ -154,6 +174,7 @@ export const {
   useDeleteMediaMutation,
   useUploadMediaAssetsMutation,
   useUpdateMediaAssetMutation,
+  useReorderMediaAssetsMutation,
   useDeleteMediaAssetMutation,
   useGetMediaByIdOrSlugQuery,
   useToggleLikeMutation,

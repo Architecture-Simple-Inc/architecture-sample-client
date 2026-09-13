@@ -35,43 +35,98 @@ import {
   formatSlotLabel,
   isOpenDay,
   isWithinOfficeHours,
+  parseTimeToMinutes,
   startOfDay,
+  zonedMinutes,
   // WEEKDAY_LABELS,
   type OfficeHoursSetting,
 } from "@/utils/scheduleSlots";
 
-/** Appointments are offered on the hour. */
+/** An appointment is an hour, where the studio keeps an hour to give. */
 const SLOT_STEP_MINUTES = 60;
 
+/** Finest grid the window is read on, so a :30 or :45 zone still lands on it. */
+const PROBE_STEP_MINUTES = 5;
+
 /**
- * The hourly slots offered for `day`, labelled in the viewer's local time but
- * limited to the studio's opening window.
+ * How long a consultation runs on a day the studio opens: an hour, or the whole
+ * window when the studio keeps one shorter than that.
  *
- * Every hour of the local day is tested by converting its instant into studio
- * time, rather than reading the window as if it were local. That is what makes
- * a 1pm–8pm California window appear to a Dhaka client as 2am–9am local — the
+ * A fixed hour was the bug. Office hours of 23:00–23:30 leave no hour to put
+ * anywhere, so every day produced an empty slot list, every date in the
+ * calendar was disabled, and a client who had already picked a day could not
+ * pick another — the whole month was greyed out with nothing saying why.
+ */
+const slotLengthFor = (officeHours?: OfficeHoursSetting | null): number => {
+  const open = parseTimeToMinutes(officeHours?.start);
+  const close = parseTimeToMinutes(officeHours?.end);
+  if (open === null || close === null || close <= open) return SLOT_STEP_MINUTES;
+  return Math.min(SLOT_STEP_MINUTES, close - open);
+};
+
+/**
+ * The slots offered for `day`, labelled in the viewer's local time but limited
+ * to the studio's opening window.
+ *
+ * Candidate starts are tested by converting their instant into studio time,
+ * rather than reading the window as if it were local. That is what makes a
+ * 1pm–8pm California window appear to a Dhaka client as 2am–9am local — the
  * same real hours, written in their clock — instead of showing 1pm–8pm Dhaka
  * and having the server reject every one of them.
+ *
+ * The candidates are anchored on the *window's* opening minute rather than on
+ * the viewer's midnight, so a slot always lands on the edge of the window from
+ * any zone. Stepping by the slot length from local midnight only lines up with
+ * the window when the offset between the two clocks happens to be a multiple of
+ * it, which is luck rather than design — and never true from a zone offset by
+ * three quarters of an hour.
  */
 const buildSlots = (
   day: Date | undefined,
   officeHours?: OfficeHoursSetting | null,
-  busy: { start: Date; end: Date }[] = [],
+  busy: { start: Date; end: Date; blocking?: boolean }[] = [],
 ): string[] => {
   if (!day) return [];
 
   const dayStart = startOfDay(day);
+  const step = slotLengthFor(officeHours);
+  const open = parseTimeToMinutes(officeHours?.start);
+  const close = parseTimeToMinutes(officeHours?.end);
+  const hasWindow = open !== null && close !== null && close > open;
+
+  // The offset between the two clocks, read once for the day rather than for
+  // every candidate: an Intl conversion per five-minute step would be thousands
+  // of them on each render of the calendar.
+  const noon = new Date(dayStart.getTime() + 12 * 60 * 60 * 1000);
+  const studioShift = (((zonedMinutes(noon) - 12 * 60) % 1440) + 1440) % 1440;
+
   const slots: string[] = [];
 
-  for (let minutes = 0; minutes < 24 * 60; minutes += SLOT_STEP_MINUTES) {
+  for (let minutes = 0; minutes < 24 * 60; minutes += PROBE_STEP_MINUTES) {
+    // Cheap arithmetic first — it rejects all but a handful of candidates
+    // without touching the calendar machinery.
+    if (hasWindow) {
+      const studio = (minutes + studioShift) % 1440;
+      if (studio < open || studio + step > close) continue;
+      if ((studio - open) % step !== 0) continue;
+    } else if (minutes % step !== 0) {
+      continue;
+    }
+
     const start = new Date(dayStart.getTime() + minutes * 60 * 1000);
-    const end = new Date(start.getTime() + SLOT_STEP_MINUTES * 60 * 1000);
-    // Closed weekday or outside the window.
-    if (!isWithinOfficeHours(start, SLOT_STEP_MINUTES, officeHours)) continue;
-    // Time already blocked off in the Master Schedule, or taken by a confirmed
-    // meeting. Previously nothing here consulted the studio's calendar, so a
-    // day the owner had blocked still offered its full set of slots.
-    if (busy.some((b) => b.start < end && b.end > start)) continue;
+    const end = new Date(start.getTime() + step * 60 * 1000);
+
+    // The exact check on what survived. The arithmetic above assumes one offset
+    // for the whole day, which a daylight-saving change breaks, and it says
+    // nothing about which weekday the studio is on.
+    if (!isWithinOfficeHours(start, step, officeHours)) continue;
+
+    // Time blocked off in the Master Schedule, or taken by a confirmed meeting.
+    // A tentative hold — a meeting nobody has answered yet — does not reserve
+    // anything, which is how the rest of the app reads the same feed.
+    if (busy.some((b) => b.blocking !== false && b.start < end && b.end > start))
+      continue;
+
     slots.push(formatSlotLabel(minutes));
   }
 
@@ -183,6 +238,28 @@ export default function ScheduleAppointmentSection({
     },
     [officeHours, busyRanges],
   );
+
+  /**
+   * The first day in the booking window that can actually be taken.
+   *
+   * A calendar with every date disabled is indistinguishable from a broken one,
+   * and a selection sitting on a closed day has no way out by clicking — every
+   * other date is disabled too, so there is nothing to click. Knowing where the
+   * next open day is turns both of those into something the page can say and
+   * something the client can act on.
+   */
+  const firstOpenDate = useMemo(() => {
+    const today = startOfDay(new Date());
+    for (let i = 0; i < AVAILABILITY_WINDOW_DAYS; i++) {
+      const day = new Date(today);
+      day.setDate(day.getDate() + i);
+      if (!isDayUnavailable(day)) return day;
+    }
+    return null;
+  }, [isDayUnavailable]);
+
+  /** The client is parked on a day that cannot be booked. */
+  const selectedDayClosed = !!selectedDate && isDayUnavailable(selectedDate);
 
   // "Saturday and Sunday" — said up front, so someone booking in a week that is
   // entirely greyed out understands why rather than assuming the form is broken.
@@ -445,6 +522,36 @@ export default function ScheduleAppointmentSection({
                   ? `Greyed out dates are closed or fully booked.`
                   : "Greyed out dates indicate unavailability."} */}
               </div>
+
+              {/* Two dead ends the calendar cannot describe on its own, because
+                  in both of them every date the client could click is
+                  disabled. */}
+              {!isLoadingOfficeHours && !firstOpenDate ? (
+                <p className="mt-2 rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+                  The studio has no consultation times open in the next{" "}
+                  {AVAILABILITY_WINDOW_DAYS} days. Choose{" "}
+                  <span className="font-semibold">In-person Meeting</span> above
+                  and we'll arrange a time with you by email.
+                </p>
+              ) : selectedDayClosed && firstOpenDate ? (
+                <p className="mt-2 rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+                  That day is closed or fully booked.{" "}
+                  <button
+                    type="button"
+                    onClick={() => handleDateSelect(firstOpenDate)}
+                    className="font-semibold underline underline-offset-2 cursor-pointer"
+                  >
+                    Go to{" "}
+                    {firstOpenDate.toLocaleDateString(undefined, {
+                      weekday: "long",
+                      month: "short",
+                      day: "numeric",
+                    })}
+                  </button>
+                  , the next day we're open.
+                </p>
+              ) : null}
+
               <FieldError message={errors.appointmentDate} />
             </div>
 

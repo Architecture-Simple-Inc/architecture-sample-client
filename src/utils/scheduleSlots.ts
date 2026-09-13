@@ -74,16 +74,34 @@ export function addDays(d: Date, days: number): Date {
  */
 export const STUDIO_TIME_ZONE = "America/Los_Angeles";
 
+/**
+ * Formatters are cached per zone. Building one is the expensive part of a zone
+ * conversion, and the calendar asks for hundreds while it works out which days
+ * it can offer — a fresh formatter each time made scanning the booking window
+ * cost more than everything else on the step put together.
+ */
+const clockFormatters = new Map<string, Intl.DateTimeFormat>();
+const weekdayFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function clockFormatter(timeZone: string): Intl.DateTimeFormat {
+  let cached = clockFormatters.get(timeZone);
+  if (!cached) {
+    cached = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      // h23 rather than hour12:false — the latter reports midnight as "24" on
+      // some ICU builds, which would read as the end of the day, not the start.
+      hourCycle: "h23",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    clockFormatters.set(timeZone, cached);
+  }
+  return cached;
+}
+
 /** Minutes past midnight for `date`, read in `timeZone`. */
 export function zonedMinutes(date: Date, timeZone = STUDIO_TIME_ZONE): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    // h23 rather than hour12:false — the latter reports midnight as "24" on
-    // some ICU builds, which would read as the end of the day, not the start.
-    hourCycle: "h23",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).formatToParts(date);
+  const parts = clockFormatter(timeZone).formatToParts(date);
 
   const valueOf = (type: string) =>
     Number(parts.find((part) => part.type === type)?.value ?? "0");
@@ -103,10 +121,12 @@ const WEEKDAY_INDEX: Record<string, number> = {
 
 /** Day of week for `date` read in `timeZone`, 0 = Sunday … 6 = Saturday. */
 export function zonedWeekday(date: Date, timeZone = STUDIO_TIME_ZONE): number {
-  const short = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    weekday: "short",
-  }).format(date);
+  let formatter = weekdayFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short" });
+    weekdayFormatters.set(timeZone, formatter);
+  }
+  const short = formatter.format(date);
   return WEEKDAY_INDEX[short] ?? date.getDay();
 }
 

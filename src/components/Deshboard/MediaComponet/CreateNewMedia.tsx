@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Cloud, X, Plus } from "lucide-react";
+import { Cloud, X, Plus, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import {
   useGetMediaQuickTagsQuery,
@@ -78,6 +78,20 @@ export default function CreateNewMedia() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+
+  /**
+   * Move a queued file one place earlier or later. Upload order is what the
+   * API records as the gallery order, so this is the whole mechanism at create
+   * time — no separate step, and no need to save first and then reorder.
+   */
+  const moveSelectedFile = (index: number, direction: -1 | 1) =>
+    setSelectedFiles((prev) => {
+      const to = index + direction;
+      if (to < 0 || to >= prev.length) return prev;
+      const next = [...prev];
+      [next[index], next[to]] = [next[to], next[index]];
+      return next;
+    });
   const [isDragActive, setIsDragActive] = useState(false);
 
   // Newsfeed specific
@@ -1048,29 +1062,67 @@ export default function CreateNewMedia() {
             {selectedFiles.length === 0 && " (minimum 1 required)"}
           </p>
 
-          {/* Selected Files Preview */}
+          {/* Selected Files Preview.
+
+              The order here is the order they are uploaded in, and the API
+              records it — so the first file leads this project's card in the
+              listing and opens its detail page. It can be changed again later
+              from Edit, against the uploaded images themselves. */}
           {selectedFiles.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {selectedFiles.map((file, index) => (
-                <div
-                  key={index}
-                  className="relative bg-white rounded-md px-3 py-2 text-sm border border-gray-300 flex items-center gap-2"
-                >
-                  <span className="truncate max-w-[150px]">{file.name}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSelectedFiles((prev) =>
-                        prev.filter((_, i) => i !== index),
-                      )
-                    }
-                    className="text-gray-500 hover:text-red-500"
+            <>
+              <p className="text-xs text-gray-500">
+                The first image is shown first in listings and on the details
+                page. Use the arrows to reorder.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {selectedFiles.map((file, index) => (
+                  <div
+                    key={`${file.name}-${index}`}
+                    className="relative bg-white rounded-md px-3 py-2 text-sm border border-gray-300 flex items-center gap-2"
                   >
-                    <X size={16} />
-                  </button>
-                </div>
-              ))}
-            </div>
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
+                        index === 0
+                          ? "bg-blue-600 text-white"
+                          : "bg-gray-200 text-gray-700"
+                      }`}
+                    >
+                      {index === 0 ? "1st" : index + 1}
+                    </span>
+                    <span className="truncate max-w-[150px]">{file.name}</span>
+                    <button
+                      type="button"
+                      title="Move earlier"
+                      disabled={index === 0}
+                      onClick={() => moveSelectedFile(index, -1)}
+                      className="text-gray-500 hover:text-gray-900 disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      title="Move later"
+                      disabled={index === selectedFiles.length - 1}
+                      onClick={() => moveSelectedFile(index, 1)}
+                      className="text-gray-500 hover:text-gray-900 disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedFiles((prev) =>
+                          prev.filter((_, i) => i !== index),
+                        )
+                      }
+                      className="text-gray-500 hover:text-red-500 cursor-pointer"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
 
           {/* Submit Button */}

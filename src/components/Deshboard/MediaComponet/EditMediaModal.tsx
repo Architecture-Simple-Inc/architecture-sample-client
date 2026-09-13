@@ -22,9 +22,10 @@ import {
   useUploadMediaAssetsMutation,
   useUpdateMediaAssetMutation,
   useDeleteMediaAssetMutation,
+  useReorderMediaAssetsMutation,
 } from "@/redux/features/Media/mediaApi";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { X, Cloud, Crop } from "lucide-react";
+import { X, Cloud, Crop, ChevronLeft, ChevronRight } from "lucide-react";
 import { useGetMediaQuickTagsQuery } from "@/redux/api/adminDashboard/siteSettingsApi";
 import ImageCropEditor from "@/components/Common/ImageCropEditor";
 import { toAssetCrop, type AssetCrop } from "@/utils/projectImage";
@@ -82,6 +83,10 @@ export default function EditMediaModal({
   const [updateMedia, { isLoading: isUpdating }] = useUpdateMediaMutation();
   const [uploadAssets, { isLoading: isUploading }] = useUploadMediaAssetsMutation();
   const [deleteAsset] = useDeleteMediaAssetMutation();
+  const [reorderAssets] = useReorderMediaAssetsMutation();
+  const [reorderingAssetId, setReorderingAssetId] = useState<string | null>(
+    null,
+  );
   const [updateAsset, { isLoading: isSavingCrop }] = useUpdateMediaAssetMutation();
 
   const media = response?.data;
@@ -177,6 +182,38 @@ export default function EditMediaModal({
       toast.error(error?.data?.message || "Failed to remove image.");
     } finally {
       setDeletingAssetId(null);
+    }
+  };
+
+  /**
+   * Move one image a place earlier or later in the gallery.
+   *
+   * The whole order is sent, not a swap: the API renumbers from the list it is
+   * given, so anything it does not name would be left on a stale position. Up
+   * and down rather than drag-and-drop — a drag target inside a scrolling modal
+   * is awkward with a mouse and unusable on a phone, and these galleries are a
+   * handful of images.
+   */
+  const handleMoveAsset = async (assetId: string, direction: -1 | 1) => {
+    if (!mediaId) return;
+    const ids: string[] = (media?.assets || []).map(
+      (a: { id: string }) => a.id,
+    );
+    const from = ids.indexOf(assetId);
+    const to = from + direction;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+
+    const next = [...ids];
+    [next[from], next[to]] = [next[to], next[from]];
+
+    setReorderingAssetId(assetId);
+    try {
+      await reorderAssets({ mediaId, assetIds: next }).unwrap();
+    } catch (error) {
+      const message = (error as { data?: { message?: string } })?.data?.message;
+      toast.error(message || "Failed to change the image order.");
+    } finally {
+      setReorderingAssetId(null);
     }
   };
 
@@ -291,9 +328,16 @@ export default function EditMediaModal({
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Uploaded Images
                 </label>
+                {/* The order here is the order everywhere: the first image
+                    leads this project's card in the listing and opens its
+                    detail page. */}
+                <p className="text-xs text-gray-500 mb-2">
+                  Use the arrows to reorder. The first image is the one shown
+                  first in listings and on the details page.
+                </p>
                 {media?.assets && media.assets.length > 0 ? (
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                    {media.assets.map((asset: any) => (
+                    {media.assets.map((asset: any, index: number) => (
                       <div
                         key={asset.id}
                         className="relative group rounded-lg overflow-hidden border border-gray-200 aspect-square bg-gray-100"
@@ -303,6 +347,43 @@ export default function EditMediaModal({
                           alt="Media asset"
                           className="w-full h-full object-cover"
                         />
+
+                        {/* Position, and the controls to change it. The badge
+                            is not decoration — without it the lead image is
+                            only identifiable by reading the grid's flow. */}
+                        <span
+                          className={`absolute top-1.5 left-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                            index === 0
+                              ? "bg-blue-600 text-white"
+                              : "bg-gray-900/70 text-white"
+                          }`}
+                        >
+                          {index === 0 ? "1st" : index + 1}
+                        </span>
+
+                        <div className="absolute bottom-1.5 left-1.5 flex gap-1">
+                          <button
+                            type="button"
+                            title="Move earlier"
+                            onClick={() => handleMoveAsset(asset.id, -1)}
+                            disabled={index === 0 || !!reorderingAssetId}
+                            className="bg-gray-900/80 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-md cursor-pointer hover:bg-gray-900 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                          >
+                            <ChevronLeft size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            title="Move later"
+                            onClick={() => handleMoveAsset(asset.id, 1)}
+                            disabled={
+                              index === media.assets.length - 1 ||
+                              !!reorderingAssetId
+                            }
+                            className="bg-gray-900/80 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-md cursor-pointer hover:bg-gray-900 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                          >
+                            <ChevronRight size={13} />
+                          </button>
+                        </div>
                         {/* Always-visible controls */}
                         <div className="absolute top-1.5 right-1.5 flex gap-1">
                           <button
