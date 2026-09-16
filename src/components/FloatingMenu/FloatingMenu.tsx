@@ -60,39 +60,25 @@ function FloatingMenu() {
   return (
     <>
       {!isMenuOpen && !hideFloatingButton && (
+        // The surface is a layer of its own, not the button's own background:
+        // `opacity` applies to an element and everything inside it, so fading
+        // the button faded the label with it. Only this layer fades.
         <button
           onClick={openMenu}
-          // Offset by the safe-area inset as well as the 2rem: the page now
-          // renders edge to edge (viewport-fit=cover), so bottom-8 alone would
-          // measure from the physical edge and drop the button into the home
-          // indicator. The inset is 0 everywhere that has no cutout.
-          className="fixed bottom-[calc(2rem+env(safe-area-inset-bottom))] left-1/2 transform -translate-x-1/2 z-20 text-sm font-semibold rounded-full w-20 h-24 bg-gray-300 cursor-pointer text-black shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center opacity-50 hover:opacity-100"
+          className="group fixed bottom-[calc(2rem+env(safe-area-inset-bottom))] left-1/2 transform -translate-x-1/2 z-20 text-sm font-semibold w-20 h-24 cursor-pointer text-black flex items-center justify-center"
         >
-          Menu
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full dot-grid-surface border border-gray-300 shadow-lg opacity-50 transition-all duration-300 group-hover:opacity-100 group-hover:shadow-xl"
+          />
+          <span className="relative">Menu</span>
         </button>
       )}
-      {/* Sliding Menu Panel — anchored under the sticky navbar, which is `h-16`
-          plus a 1px border. It used to be offset by `top-14` (56px), leaving a
-          9px strip of page showing through above it.
-
-          Height is `lvh`-based rather than `bottom-0`. On a fixed element
-          `bottom-0` resolves to the bottom of the viewport *above* iOS Safari's
-          toolbar, so the panel stopped there and the toolbar sat on its edge as
-          a hard grey band. Sizing it to the large viewport instead lets the
-          menu run to the bottom of the phone, so its content passes under the
-          toolbar the way the rest of the site's pages do. */}
       <div
         className={`fixed top-16 left-0 right-0 h-[calc(100lvh-4rem)] dot-grid-surface z-99 text-black shadow-2xl transform transition-transform duration-300 ease-in-out py-[10px] lg:py-[15px] lg:pb-0 ${
           isMenuOpen ? "translate-y-0" : "translate-y-full"
         }`}
       >
-        {/* The bottom padding reserves the height of whatever browser UI is on
-            screen, so the footer clears iOS Safari's toolbar rather than ending
-            up under it: `100lvh - 100dvh` is that height and shrinks to 0 as the
-            toolbar collapses, and the safe-area inset covers the home indicator.
-            The extra 1.5rem of breathing room is dropped from `lg` up — a
-            desktop has no toolbar to clear, and on a tall panel that padding
-            only pushed the footer up away from the bottom edge. */}
         <div className="flex flex-col justify-between h-full overflow-y-auto pb-[calc(env(safe-area-inset-bottom)_+_(100lvh_-_100dvh)_+_1.5rem)] lg:pb-[calc(env(safe-area-inset-bottom)_+_(100lvh_-_100dvh))]">
           <div className="px-6 py-2">
             {/* Close Button */}
