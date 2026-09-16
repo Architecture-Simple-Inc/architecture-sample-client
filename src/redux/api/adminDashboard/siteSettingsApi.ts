@@ -30,11 +30,6 @@ interface ConsultationAvailabilityResponse {
     data: ConsultationBusyRange[];
 }
 
-interface MediaQuickTagsResponse {
-    success: boolean;
-    data: string[];
-}
-
 export const siteSettingsApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
         getConsultationFee: builder.query<ConsultationFeeResponse, void>({
@@ -88,29 +83,6 @@ export const siteSettingsApi = baseApi.injectEndpoints({
             providesTags: ["Schedule"],
         }),
 
-        // Curated "Quick add" tag suggestions on the media form. Independent of
-        // the tags attached to published media — removing one only takes it out
-        // of the suggestion list.
-        getMediaQuickTags: builder.query<MediaQuickTagsResponse, void>({
-            query: () => ({
-                url: "/site-settings/media-quick-tags",
-                method: "GET",
-            }),
-            providesTags: ["SiteSettings"],
-        }),
-
-        updateMediaQuickTags: builder.mutation<
-            MediaQuickTagsResponse,
-            { tags: string[] }
-        >({
-            query: (body) => ({
-                url: "/site-settings/media-quick-tags",
-                method: "PATCH",
-                body,
-            }),
-            invalidatesTags: ["SiteSettings"],
-        }),
-
         // The firm's YouTube channel, linked from the Media Center. An empty
         // string means none is saved yet.
         getYoutubeChannel: builder.query<
@@ -144,8 +116,6 @@ export const {
     useGetOfficeHoursQuery,
     useUpdateOfficeHoursMutation,
     useGetConsultationAvailabilityQuery,
-    useGetMediaQuickTagsQuery,
-    useUpdateMediaQuickTagsMutation,
     useGetYoutubeChannelQuery,
     useUpdateYoutubeChannelMutation,
 } = siteSettingsApi;

@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+﻿import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,12 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Cloud, X, Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { Cloud, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
-import {
-  useGetMediaQuickTagsQuery,
-  useUpdateMediaQuickTagsMutation,
-} from "@/redux/api/adminDashboard/siteSettingsApi";
 import {
   useCreateMediaMutation,
   useUploadMediaAssetsMutation,
@@ -27,8 +23,6 @@ interface EnumConfig<T extends string> {
 }
 
 type MediaType = "newsfeed" | "world-project" | "portfolio";
-
-const PRESET_TAGS = ["ECO_FRIENDLY", "SOLAR_POWERED", "LUXURY"];
 
 type ContinentType =
   | "ASIA"
@@ -82,7 +76,7 @@ export default function CreateNewMedia() {
   /**
    * Move a queued file one place earlier or later. Upload order is what the
    * API records as the gallery order, so this is the whole mechanism at create
-   * time — no separate step, and no need to save first and then reorder.
+   * time â€” no separate step, and no need to save first and then reorder.
    */
   const moveSelectedFile = (index: number, direction: -1 | 1) =>
     setSelectedFiles((prev) => {
@@ -107,14 +101,6 @@ export default function CreateNewMedia() {
   const [architect, setArchitect] = useState("");
   const [photographer, setPhotographer] = useState("");
   const [wpLocation, setWpLocation] = useState("");
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [newTagInput, setNewTagInput] = useState("");
-  /** Whether a newly typed tag also joins the shared Quick add suggestions. */
-  const [saveTagToQuickAdd, setSaveTagToQuickAdd] = useState(false);
-
-  const { data: quickTagsData } = useGetMediaQuickTagsQuery();
-  const [updateMediaQuickTags] = useUpdateMediaQuickTagsMutation();
-  const quickTags: string[] = quickTagsData?.data ?? PRESET_TAGS;
   const [continent, setContinent] = useState<ContinentType | "">("");
   const [climate, setClimate] = useState<ClimateType | "">("");
 
@@ -209,49 +195,6 @@ export default function CreateNewMedia() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const toggleTag = (tag: string) => {
-    setSelectedTags((prev) =>
-      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
-    );
-  };
-
-  const handleAddCustomTag = async () => {
-    const tag = newTagInput.trim().toUpperCase().replace(/\s+/g, "_");
-    if (!tag) return;
-    if (selectedTags.includes(tag)) {
-      toast.error("Tag already exists.");
-      return;
-    }
-    setSelectedTags((prev) => [...prev, tag]);
-    setNewTagInput("");
-
-    // Optionally keep it around as a suggestion for next time.
-    if (saveTagToQuickAdd && !quickTags.includes(tag)) {
-      try {
-        await updateMediaQuickTags({ tags: [...quickTags, tag] }).unwrap();
-        toast.success(`"${tag.replace(/_/g, " ")}" saved to Quick add.`);
-      } catch {
-        toast.error("Tag added, but it could not be saved to Quick add.");
-      }
-    }
-  };
-
-  /** Takes a tag out of the Quick add suggestions. Published media keep it. */
-  const handleRemoveQuickTag = async (tag: string) => {
-    try {
-      await updateMediaQuickTags({
-        tags: quickTags.filter((t) => t !== tag),
-      }).unwrap();
-      toast.success(`"${tag.replace(/_/g, " ")}" removed from Quick add.`);
-    } catch {
-      toast.error("Failed to remove that suggestion.");
-    }
-  };
-
-  const removeTag = (tag: string) => {
-    setSelectedTags((prev) => prev.filter((t) => t !== tag));
-  };
-
   const resetForm = () => {
     setTitle("");
     setDescription("");
@@ -264,8 +207,6 @@ export default function CreateNewMedia() {
     setArchitect("");
     setPhotographer("");
     setWpLocation("");
-    setSelectedTags([]);
-    setNewTagInput("");
     setCategory("");
     setCategoryOther("");
     setYear("");
@@ -293,15 +234,8 @@ export default function CreateNewMedia() {
         }
         break;
       case "world-project":
-        if (
-          !architect ||
-          !photographer ||
-          !wpLocation ||
-          selectedTags.length === 0
-        ) {
-          toast.error(
-            "Please fill all world project fields and select at least one tag.",
-          );
+        if (!architect || !photographer || !wpLocation) {
+          toast.error("Please fill all world project fields.");
           return false;
         }
         break;
@@ -346,7 +280,6 @@ export default function CreateNewMedia() {
         metadata.architect = architect;
         metadata.photographer = photographer;
         metadata.location = wpLocation;
-        metadata.projectTags = selectedTags; // Backend field is "projectTags"
         metadata.continent = continent; // Backend field is "continent"
         metadata.climate = climate; // Backend field is "climate"
         metadata.category = category;
@@ -362,7 +295,7 @@ export default function CreateNewMedia() {
           metadata.categoryOther = categoryOther.trim();
         }
         metadata.projectYear = parseInt(year); // Backend field is "projectYear"
-        // Portfolio also collects these — persist them so the detail page can
+        // Portfolio also collects these â€” persist them so the detail page can
         // show something other than "TBA".
         if (photographer) metadata.photographer = photographer;
         if (wpLocation) metadata.location = wpLocation;
@@ -631,99 +564,6 @@ export default function CreateNewMedia() {
                 />
               )}
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Tags <span className="text-red-500">*</span>
-              </label>
-
-              {/* Selected tags with cross to remove */}
-              {selectedTags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-3">
-                  {selectedTags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-sm font-medium bg-blue-600 text-white"
-                    >
-                      {tag.replace(/_/g, " ")}
-                      <button
-                        type="button"
-                        onClick={() => removeTag(tag)}
-                        className="ml-1 rounded-full hover:bg-blue-700 p-0.5 cursor-pointer"
-                      >
-                        <X size={14} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {/* Add custom tag input */}
-              <div className="flex gap-2 mb-3">
-                <Input
-                  placeholder="Type a custom tag..."
-                  value={newTagInput}
-                  onChange={(e) => setNewTagInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleAddCustomTag();
-                    }
-                  }}
-                  className="border-gray-300 flex-1"
-                />
-                <Button
-                  type="button"
-                  onClick={handleAddCustomTag}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-3 cursor-pointer"
-                  size="sm"
-                >
-                  <Plus size={16} />
-                </Button>
-              </div>
-
-              <label className="flex items-center gap-2 mb-3 text-xs text-gray-600 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={saveTagToQuickAdd}
-                  onChange={(e) => setSaveTagToQuickAdd(e.target.checked)}
-                  className="rounded border-gray-300 cursor-pointer"
-                />
-                Also save this tag to Quick add for next time
-              </label>
-
-              {/* Quick add suggestions. The X removes a suggestion for
-                  everyone — media already tagged with it keeps the tag. */}
-              <div className="flex flex-wrap gap-2">
-                <span className="text-xs text-gray-500 self-center mr-1">
-                  Quick add:
-                </span>
-                {quickTags
-                  .filter((tag) => !selectedTags.includes(tag))
-                  .map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center rounded-md bg-gray-200 text-gray-700 overflow-hidden"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleTag(tag)}
-                        className="px-3 py-1.5 text-sm font-medium hover:bg-gray-300 transition-colors cursor-pointer"
-                      >
-                        + {tag.replace(/_/g, " ")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveQuickTag(tag)}
-                        title="Remove from Quick add"
-                        aria-label={`Remove ${tag.replace(/_/g, " ")} from Quick add`}
-                        className="px-1.5 py-1.5 text-gray-500 hover:bg-red-100 hover:text-red-600 transition-colors cursor-pointer"
-                      >
-                        <X size={13} />
-                      </button>
-                    </span>
-                  ))}
-              </div>
-            </div>
           </>
         );
 
@@ -852,99 +692,6 @@ export default function CreateNewMedia() {
                 />
               )}
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Tags <span className="text-red-500">*</span>
-              </label>
-
-              {/* Selected tags with cross to remove */}
-              {selectedTags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-3">
-                  {selectedTags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-sm font-medium bg-blue-600 text-white"
-                    >
-                      {tag.replace(/_/g, " ")}
-                      <button
-                        type="button"
-                        onClick={() => removeTag(tag)}
-                        className="ml-1 rounded-full hover:bg-blue-700 p-0.5 cursor-pointer"
-                      >
-                        <X size={14} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {/* Add custom tag input */}
-              <div className="flex gap-2 mb-3">
-                <Input
-                  placeholder="Type a custom tag..."
-                  value={newTagInput}
-                  onChange={(e) => setNewTagInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleAddCustomTag();
-                    }
-                  }}
-                  className="border-gray-300 flex-1"
-                />
-                <Button
-                  type="button"
-                  onClick={handleAddCustomTag}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-3 cursor-pointer"
-                  size="sm"
-                >
-                  <Plus size={16} />
-                </Button>
-              </div>
-
-              <label className="flex items-center gap-2 mb-3 text-xs text-gray-600 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={saveTagToQuickAdd}
-                  onChange={(e) => setSaveTagToQuickAdd(e.target.checked)}
-                  className="rounded border-gray-300 cursor-pointer"
-                />
-                Also save this tag to Quick add for next time
-              </label>
-
-              {/* Quick add suggestions. The X removes a suggestion for
-                  everyone — media already tagged with it keeps the tag. */}
-              <div className="flex flex-wrap gap-2">
-                <span className="text-xs text-gray-500 self-center mr-1">
-                  Quick add:
-                </span>
-                {quickTags
-                  .filter((tag) => !selectedTags.includes(tag))
-                  .map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center rounded-md bg-gray-200 text-gray-700 overflow-hidden"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleTag(tag)}
-                        className="px-3 py-1.5 text-sm font-medium hover:bg-gray-300 transition-colors cursor-pointer"
-                      >
-                        + {tag.replace(/_/g, " ")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveQuickTag(tag)}
-                        title="Remove from Quick add"
-                        aria-label={`Remove ${tag.replace(/_/g, " ")} from Quick add`}
-                        className="px-1.5 py-1.5 text-gray-500 hover:bg-red-100 hover:text-red-600 transition-colors cursor-pointer"
-                      >
-                        <X size={13} />
-                      </button>
-                    </span>
-                  ))}
-              </div>
-            </div>
           </>
         );
     }
@@ -984,7 +731,7 @@ export default function CreateNewMedia() {
           {/* Common Fields */}
           <div>
             {/* A portfolio or world-project entry is a project, so this is its
-                project name — which is what the placeholder has always said.
+                project name â€” which is what the placeholder has always said.
                 Only a newsfeed item has a "Title". */}
             <label className="block text-sm font-medium text-gray-700 mb-2">
               {activeTab === "newsfeed" ? "Title" : "Project Name"}{" "}
@@ -1065,7 +812,7 @@ export default function CreateNewMedia() {
           {/* Selected Files Preview.
 
               The order here is the order they are uploaded in, and the API
-              records it — so the first file leads this project's card in the
+              records it â€” so the first file leads this project's card in the
               listing and opens its detail page. It can be changed again later
               from Edit, against the uploaded images themselves. */}
           {selectedFiles.length > 0 && (

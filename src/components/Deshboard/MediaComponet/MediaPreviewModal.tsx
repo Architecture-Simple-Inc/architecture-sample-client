@@ -123,18 +123,6 @@ export default function MediaPreviewModal({
                     <div className="text-xs font-medium text-gray-800">{media?.viewCount || 0}</div>
                   </div>
                   
-                  {media?.projectTags && media.projectTags.length > 0 && (
-                    <div className="pt-2">
-                      <h4 className="text-xs font-semibold text-gray-400 uppercase mb-2">Tags</h4>
-                      <div className="flex flex-wrap gap-1">
-                        {media.projectTags.map((tag: string) => (
-                          <Badge key={tag} variant="outline" className="text-[10px] bg-white">
-                            {tag}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
               </div>
             </div>

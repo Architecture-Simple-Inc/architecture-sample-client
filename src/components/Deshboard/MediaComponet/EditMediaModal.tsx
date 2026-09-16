@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -26,7 +26,6 @@ import {
 } from "@/redux/features/Media/mediaApi";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { X, Cloud, Crop, ChevronLeft, ChevronRight } from "lucide-react";
-import { useGetMediaQuickTagsQuery } from "@/redux/api/adminDashboard/siteSettingsApi";
 import ImageCropEditor from "@/components/Common/ImageCropEditor";
 import { toAssetCrop, type AssetCrop } from "@/utils/projectImage";
 
@@ -35,10 +34,6 @@ interface EditMediaModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-/** Any tag the media form can produce, not just the three built-in presets. */
-type TagType = string;
-const FALLBACK_TAGS: TagType[] = ["ECO_FRIENDLY", "SOLAR_POWERED", "LUXURY"];
 
 const CONTINENTS = [
   { label: "Asia", value: "ASIA" },
@@ -59,7 +54,7 @@ const CLIMATES = [
   { label: "Temperate", value: "TEMPERATE" },
 ];
 
-/** Must stay in step with CATEGORY in CreateNewMedia — same ProjectCategory enum. */
+/** Must stay in step with CATEGORY in CreateNewMedia â€” same ProjectCategory enum. */
 const PORTFOLIO_CATEGORIES = [
   { label: "Commercial", value: "COMMERCIAL" },
   { label: "Residential", value: "RESIDENTIAL" },
@@ -104,7 +99,6 @@ export default function EditMediaModal({
   const [uploadDate, setUploadDate] = useState("");
   const [architect, setArchitect] = useState("");
   const [photographer, setPhotographer] = useState("");
-  const [selectedTags, setSelectedTags] = useState<TagType[]>([]);
   const [category, setCategory] = useState<string>("");
   // Present on the create form but previously missing here, so editing a world
   // project or portfolio piece silently dropped them from the form.
@@ -114,24 +108,8 @@ export default function EditMediaModal({
   const [year, setYear] = useState("");
   const [newFilesToUpload, setNewFilesToUpload] = useState<File[]>([]);
   const [deletingAssetId, setDeletingAssetId] = useState<string | null>(null);
-  const [newTagInput, setNewTagInput] = useState("");
   /** The asset whose crop is open for editing, if any. */
   const [croppingAsset, setCroppingAsset] = useState<any | null>(null);
-
-  // Same curated suggestions the create form offers.
-  const { data: quickTagsData } = useGetMediaQuickTagsQuery();
-  const quickTags: string[] = quickTagsData?.data ?? FALLBACK_TAGS;
-
-  const handleAddCustomTag = () => {
-    const tag = newTagInput.trim().toUpperCase().replace(/\s+/g, "_");
-    if (!tag) return;
-    if (selectedTags.includes(tag)) {
-      toast.error("Tag already added.");
-      return;
-    }
-    setSelectedTags((prev) => [...prev, tag]);
-    setNewTagInput("");
-  };
 
   useEffect(() => {
     if (media) {
@@ -156,7 +134,6 @@ export default function EditMediaModal({
 
       setArchitect(media.architect || "");
       setPhotographer(media.photographer || "");
-      setSelectedTags(media.projectTags || []);
       setCategory(media.category || "");
       setCategoryOther(media.categoryOther || "");
       setContinent(media.continent || "");
@@ -165,12 +142,6 @@ export default function EditMediaModal({
       setNewFilesToUpload([]);
     }
   }, [media]);
-
-  const toggleTag = (tag: TagType) => {
-    setSelectedTags((prev) =>
-      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
-    );
-  };
 
   const handleDeleteAsset = async (assetId: string) => {
     if (!mediaId) return;
@@ -190,7 +161,7 @@ export default function EditMediaModal({
    *
    * The whole order is sent, not a swap: the API renumbers from the list it is
    * given, so anything it does not name would be left on a stale position. Up
-   * and down rather than drag-and-drop — a drag target inside a scrolling modal
+   * and down rather than drag-and-drop â€” a drag target inside a scrolling modal
    * is awkward with a mouse and unusable on a phone, and these galleries are a
    * handful of images.
    */
@@ -268,7 +239,6 @@ export default function EditMediaModal({
     const updateData: any = {
       title,
       content: description,
-      projectTags: selectedTags,
       projectYear: year ? parseInt(year) : undefined,
     };
 
@@ -349,7 +319,7 @@ export default function EditMediaModal({
                         />
 
                         {/* Position, and the controls to change it. The badge
-                            is not decoration — without it the lead image is
+                            is not decoration â€” without it the lead image is
                             only identifiable by reading the grid's flow. */}
                         <span
                           className={`absolute top-1.5 left-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
@@ -606,73 +576,6 @@ export default function EditMediaModal({
                       )}
                     </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Tags</label>
-
-                    {/* Selected tags, including custom ones already on this
-                        media — previously invisible and impossible to remove. */}
-                    {selectedTags.length > 0 && (
-                      <div className="flex flex-wrap gap-2 mb-2">
-                        {selectedTags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-gray-700 text-white"
-                          >
-                            {tag.replace(/_/g, " ")}
-                            <button
-                              type="button"
-                              onClick={() => toggleTag(tag)}
-                              className="rounded-full hover:bg-gray-800 p-0.5 cursor-pointer"
-                              aria-label={`Remove ${tag.replace(/_/g, " ")}`}
-                            >
-                              <X size={12} />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className="flex gap-2 mb-2">
-                      <Input
-                        placeholder="Type a custom tag..."
-                        value={newTagInput}
-                        onChange={(e) => setNewTagInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            handleAddCustomTag();
-                          }
-                        }}
-                        className="flex-1"
-                      />
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={handleAddCustomTag}
-                        className="bg-gray-800 hover:bg-black text-white px-3 cursor-pointer"
-                      >
-                        Add
-                      </Button>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      <span className="text-xs text-gray-500 self-center mr-1">
-                        Quick add:
-                      </span>
-                      {quickTags
-                        .filter((tag) => !selectedTags.includes(tag))
-                        .map((tag) => (
-                          <button
-                            key={tag}
-                            type="button"
-                            onClick={() => toggleTag(tag)}
-                            className="px-3 py-1 cursor-pointer rounded-md text-xs font-medium bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors"
-                          >
-                            + {tag.replace(/_/g, " ")}
-                          </button>
-                        ))}
-                    </div>
-                  </div>
                 </div>
               )}
 
@@ -749,73 +652,6 @@ export default function EditMediaModal({
                           className="mt-2"
                         />
                       )}
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Tags</label>
-
-                    {/* Selected tags, including custom ones already on this
-                        media — previously invisible and impossible to remove. */}
-                    {selectedTags.length > 0 && (
-                      <div className="flex flex-wrap gap-2 mb-2">
-                        {selectedTags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-gray-700 text-white"
-                          >
-                            {tag.replace(/_/g, " ")}
-                            <button
-                              type="button"
-                              onClick={() => toggleTag(tag)}
-                              className="rounded-full hover:bg-gray-800 p-0.5 cursor-pointer"
-                              aria-label={`Remove ${tag.replace(/_/g, " ")}`}
-                            >
-                              <X size={12} />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className="flex gap-2 mb-2">
-                      <Input
-                        placeholder="Type a custom tag..."
-                        value={newTagInput}
-                        onChange={(e) => setNewTagInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            handleAddCustomTag();
-                          }
-                        }}
-                        className="flex-1"
-                      />
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={handleAddCustomTag}
-                        className="bg-gray-800 hover:bg-black text-white px-3 cursor-pointer"
-                      >
-                        Add
-                      </Button>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      <span className="text-xs text-gray-500 self-center mr-1">
-                        Quick add:
-                      </span>
-                      {quickTags
-                        .filter((tag) => !selectedTags.includes(tag))
-                        .map((tag) => (
-                          <button
-                            key={tag}
-                            type="button"
-                            onClick={() => toggleTag(tag)}
-                            className="px-3 py-1 cursor-pointer rounded-md text-xs font-medium bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors"
-                          >
-                            + {tag.replace(/_/g, " ")}
-                          </button>
-                        ))}
                     </div>
                   </div>
                 </div>

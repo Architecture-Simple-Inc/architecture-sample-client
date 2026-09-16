@@ -103,7 +103,6 @@ function WorldProjectDetails() {
       climate: item.climate ? toTitleCase(item.climate) : "TBA",
       projectType: item.category ? toTitleCase(item.category) : "TBA",
       year: item.projectYear || 2024,
-      tags: item.projectTags || [],
       images: toProjectImages(item.assets),
     };
   }, [item]);
@@ -326,7 +325,7 @@ function WorldProjectDetails() {
             />
           </div>
 
-          {/* Project Details + Tags */}
+          {/* Project Details */}
           <div className=" gap-2">
             <div className="md:col-span-2">
               <div className="bg-gray-50 rounded-xl p-3 mb-6">
@@ -395,19 +394,6 @@ function WorldProjectDetails() {
               </div>
             </div>
 
-            {/* <div className="bg-gray-50 rounded-xl p-3 mb-6">
-              <h2 className="text-lg font-semibold mb-3">Tags</h2>
-              <div className="flex flex-wrap gap-2">
-                {project.tags?.map((tag: string) => (
-                  <span
-                    key={tag}
-                    className="bg-gray-500 text-white px-4 py-2 rounded-full text-sm"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div> */}
           </div>
 
           {/* Description */}

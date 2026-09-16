@@ -108,7 +108,6 @@ function WorldProject() {
   const [climateFilter, setClimateFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [yearFilter, setYearFilter] = useState("");
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [geocodedLocations, setGeocodedLocations] = useState<
     Record<string, { lat: number; lng: number }>
@@ -181,7 +180,6 @@ function WorldProject() {
         state: item.state || "",
         region: item.region || "",
         year: item.projectYear || 2024,
-        tags: item.projectTags || [],
         images: item.assets?.map((a: any) => a.cdnUrl) || [],
         location: resolvedLocation,
         likeCount: item.likeCount || 0,
@@ -189,11 +187,6 @@ function WorldProject() {
         projectYear: item.projectYear,
       };
     }) || [];
-
-  // Get unique values for filters from dynamic data
-  const availableTags = Array.from(
-    new Set(worldProjectsDynamic.flatMap((p: any) => p.tags || [])),
-  ) as string[];
 
   // Only offer years that actually have projects — newest first — rather than a
   // fixed range full of years that would return nothing.
@@ -213,7 +206,6 @@ function WorldProject() {
     climateFilter ||
     typeFilter ||
     yearFilter ||
-    selectedTags.length > 0 ||
     selectedLocation;
   const clearAllFilters = () => {
     setSearchQuery("");
@@ -221,7 +213,6 @@ function WorldProject() {
     setClimateFilter("");
     setTypeFilter("");
     setYearFilter("");
-    setSelectedTags([]);
     setSelectedLocation(null);
   };
 
@@ -231,7 +222,6 @@ function WorldProject() {
     (climateFilter ? 1 : 0) +
     (typeFilter ? 1 : 0) +
     (yearFilter ? 1 : 0) +
-    (selectedTags.length > 0 ? 1 : 0) +
     (selectedLocation ? 1 : 0);
 
   // Step 1: Search filter
@@ -249,24 +239,17 @@ function WorldProject() {
       (p.region || "").toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
-  // Step 2: Tag filter
-  if (selectedTags.length > 0) {
-    filtered = filtered.filter((p: any) =>
-      p.tags?.some((tag: string) => selectedTags.includes(tag)),
-    );
-  }
-
-  // Step 3: Continent filter
+  // Step 2: Continent filter
   if (continentFilter) {
     filtered = filtered.filter((p: any) => p.continent === continentFilter);
   }
 
-  // Step 4: Climate filter
+  // Step 3: Climate filter
   if (climateFilter) {
     filtered = filtered.filter((p: any) => p.climate === climateFilter);
   }
 
-  // Step 4b: Project type (category) filter
+  // Step 4: Project type (category) filter
   if (typeFilter) {
     filtered = filtered.filter((p: any) => p.category === typeFilter);
   }
@@ -305,7 +288,6 @@ function WorldProject() {
     climateFilter,
     typeFilter,
     yearFilter,
-    selectedTags,
     selectedLocation,
   ]);
 
@@ -475,39 +457,6 @@ function WorldProject() {
                     ))}
                   </select>
                 </label>
-
-                <div>
-                  <span className="text-xs font-medium text-gray-500">
-                    Tags
-                  </span>
-                  <div className="mt-1 max-h-40 overflow-y-auto space-y-1.5 border border-gray-200 rounded-lg p-2">
-                    {availableTags.length === 0 ? (
-                      <p className="text-xs text-gray-400">No tags available</p>
-                    ) : (
-                      availableTags.map((tag: string) => (
-                        <label
-                          key={tag}
-                          className="flex items-center gap-2 text-sm"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={selectedTags.includes(tag)}
-                            onChange={() => {
-                              if (selectedTags.includes(tag)) {
-                                setSelectedTags(
-                                  selectedTags.filter((t: string) => t !== tag),
-                                );
-                              } else {
-                                setSelectedTags([...selectedTags, tag]);
-                              }
-                            }}
-                          />
-                          {tag}
-                        </label>
-                      ))
-                    )}
-                  </div>
-                </div>
               </PopoverContent>
             </Popover>
 
@@ -641,16 +590,6 @@ function WorldProject() {
                     <span className="font-semibold">Description:</span>{" "}
                     {project.description}
                   </p>
-                  {/* <div className="flex flex-wrap gap-2 mt-2">
-                    {project.tags?.map((tag: string) => (
-                      <button
-                        key={tag}
-                        className="bg-gray-100 px-3 py-1 rounded-full text-sm"
-                      >
-                        {tag}
-                      </button>
-                    ))}
-                  </div> */}
 
                   {/* <div className="mt-4">
                     <button
