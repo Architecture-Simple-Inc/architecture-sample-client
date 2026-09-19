@@ -39,7 +39,7 @@ const About = () => {
                 Architecture Simple brings this philosophy to practice with over several years
                 of experience branching into sectors such as residential, commercial, industrial, 
                 and infrastructure projects. Led by a Licensed Architect with experience managing 
-                projects for companies like Tesla, PG&E, SCE, and many other private clients, 
+                projects for companies like Tesla, PG&E, SCE, and many other clients, 
                 the studio combines thoughtful design with the technical knowledge required 
                 to turn ideas into built work.
               </p>
