@@ -36,20 +36,18 @@ const About = () => {
                 to what is experienced.
               </p>
               <p className="text-sm">
-                Architecture Simple brings this philosophy to practice with over several years
-                of experience branching into sectors such as residential, commercial, industrial, 
-                and infrastructure projects. Led by a Licensed Architect with experience managing 
+                This philosophy to practice with over several years of experience branching into 
+                sectors such as residential, commercial, industrial, and infrastructure projects. 
+                Led by a Licensed Architect with several years of experience managing 
                 projects for companies like Tesla, PG&E, SCE, and many other clients, 
                 the studio combines thoughtful design with the technical knowledge required 
                 to turn ideas into built work.
               </p>
               <p className="text-sm">
-                Through our media platform, we present Architecture from around
+                Through our media platform, we show Architecture from around
                 the world to celebrate the achievements of other respected
                 Architects who grapple with the challenges both land and the built world 
-                present, and successfully bring those two worlds together. We look at 
-                Architecture through its ideas, its context, and the way it shapes 
-                the places we inhabit.
+                present, and successfully bring those two worlds together.
               </p>
               <p className="text-sm">
                 Through our design practice, we provide Architectural
