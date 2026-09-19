@@ -34,13 +34,14 @@ const About = () => {
                 identity. These ideas should carry through every scale of a project, 
                 from the whole to the detail and from what is immediately perceived 
                 to what is experienced.
-
-                Architecture Simple brings this philosophy to practice with over 7 years
+              </p>
+              <p className="text-sm">
+                Architecture Simple brings this philosophy to practice with over several years
                 of experience branching into sectors such as residential, commercial, industrial, 
                 and infrastructure projects. Led by a Licensed Architect with experience managing 
-                projects for companies like Tesla, PG & E, SCE, National Indian Gaming Commission (NIGC), 
-                and many other private clients, the studio combines thoughtful design with the 
-                technical knowledge required to turn ideas into built work.
+                projects for companies like Tesla, PG&E, SCE, and many other private clients, 
+                the studio combines thoughtful design with the technical knowledge required 
+                to turn ideas into built work.
               </p>
               <p className="text-sm">
                 Through our media platform, we present Architecture from around
