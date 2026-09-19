@@ -372,9 +372,16 @@ export default function Portfolio() {
                 </Carousel>
 
                 <CardContent className="py-4">
-                  <div className="flex justify-between items-center mb-2">
-                    <h2 className="text-sm font-bold">{project.title}</h2>
-                    <p className="text-xs text-gray-500">
+                  {/* Baseline-aligned and unshrinkable, for the same reasons
+                      as the matching header on the World Project cards: a
+                      two-line title centred the date against the pair rather
+                      than its own line, and a long one squeezed "Published:"
+                      onto a line of its own. */}
+                  <div className="flex justify-between items-baseline gap-3 mb-2">
+                    <h2 className="min-w-0 text-sm font-bold">
+                      {project.title}
+                    </h2>
+                    <p className="shrink-0 whitespace-nowrap text-xs text-gray-500">
                       Published: {project.PublishedDate}
                     </p>
                   </div>

@@ -552,9 +552,20 @@ function WorldProject() {
                 </Carousel>
 
                 <CardContent className="py-4">
-                  <div className="flex justify-between items-center mb-2">
-                    <h2 className="text-sm font-bold">{project.name}</h2>
-                    <p className="text-xs text-gray-500">
+                  {/* `items-baseline`, not `items-center`: a title that wraps
+                      to two lines is twice as tall as the date beside it, and
+                      centring set the date against the middle of the pair
+                      rather than against the line it belongs to. The baseline
+                      keeps it level with the first line however many there are.
+
+                      The date is `shrink-0 whitespace-nowrap` for the same
+                      reason — with both free to shrink, a long title squeezed
+                      it until "Published:" and the date fell onto separate
+                      lines. The title takes the squeeze instead, which is what
+                      it is already wrapping to do. */}
+                  <div className="flex justify-between items-baseline gap-3 mb-2">
+                    <h2 className="min-w-0 text-sm font-bold">{project.name}</h2>
+                    <p className="shrink-0 whitespace-nowrap text-xs text-gray-500">
                       Published: {project.PublishedDate}
                     </p>
                   </div>
