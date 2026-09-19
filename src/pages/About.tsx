@@ -24,32 +24,38 @@ const About = () => {
             <div className="space-y-6 text-gray-600 text-justify">
               <p className="text-sm">
                 Welcome to Architecture Simple. Established in 2023, we are a
-                Architecture Media Company and Design Firm dedicated to sharing,
-                exploring, and creating Architecture that embodies our care for
-                the practice.
+                premier Architecture Firm and Media Company dedicated to sharing,
+                exploring, and creating Architecture.
+              </p>
+              <p className="text-sm">
+                We believe Architecture is in service to people first, 
+                because it is the people that give identity to a place. Climate,
+                culture, history, native material, and industry, all contribute to that 
+                identity. These ideas should carry through every scale of a project, 
+                from the whole to the detail and from what is immediately perceived 
+                to what is experienced.
+
+                Architecture Simple brings this philosophy to practice with over 7 years
+                of experience branching into sectors such as residential, commercial, industrial, 
+                and infrastructure projects. Led by a Licensed Architect with experience managing 
+                projects for companies like Tesla, PG & E, SCE, National Indian Gaming Commission (NIGC), 
+                and many other private clients, the studio combines thoughtful design with the 
+                technical knowledge required to turn ideas into built work.
               </p>
               <p className="text-sm">
                 Through our media platform, we present Architecture from around
                 the world to celebrate the achievements of other respected
-                Architects who share our regard for the land and built world and
-                grapple with the challenges of bringing those two worlds
-                together. We look at Architecture through its ideas, its
-                context, and the way it shapes the places we inhabit.
+                Architects who grapple with the challenges both land and the built world 
+                present, and successfully bring those two worlds together. We look at 
+                Architecture through its ideas, its context, and the way it shapes 
+                the places we inhabit.
               </p>
               <p className="text-sm">
                 Through our design practice, we provide Architectural
                 Professional Services across residential and commercial
-                projects. Each project beginning with an understanding of its
+                projects, with each project beginning with an understanding of its
                 place, purpose, and people to develop a clear Architectural
-                response from those conditions.
-              </p>
-              <p className="text-sm">
-                We believe Architecture is in service to people first, because
-                it is the people that give identity to a place. Climate,
-                culture, history, native material, structure, and craft all
-                contribute to that identity. These ideas should carry through
-                every scale of a project, from the whole to the detail and from
-                what is immediately perceived to what is experienced over time.
+                response for those conditions.
               </p>
               <p className="text-sm">
                 At its core, Architecture Simple exist to purely share
