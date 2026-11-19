@@ -11,6 +11,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Cloud, X, ChevronLeft, ChevronRight } from "lucide-react";
+import StudioVideoForm from "./catalog/StudioVideoForm";
+import ShopProductForm from "./catalog/ShopProductForm";
 import { toast } from "sonner";
 import {
   useCreateMediaMutation,
@@ -22,7 +24,8 @@ interface EnumConfig<T extends string> {
   label: string;
 }
 
-type MediaType = "newsfeed" | "world-project" | "portfolio";
+/** Newsfeed and World Project were replaced by From the Studio and Shop. */
+type MediaType = "studio" | "shop" | "portfolio";
 
 type ContinentType =
   | "ASIA"
@@ -59,7 +62,7 @@ type CategoryType =
 // ];
 
 export default function CreateNewMedia() {
-  const [activeTab, setActiveTab] = useState<MediaType>("newsfeed");
+  const [activeTab, setActiveTab] = useState<MediaType>("studio");
   const [createMedia, { isLoading: isMetadataLoading }] =
     useCreateMediaMutation();
   const [uploadAssets, { isLoading: isUploadLoading }] =
@@ -88,17 +91,7 @@ export default function CreateNewMedia() {
     });
   const [isDragActive, setIsDragActive] = useState(false);
 
-  // Newsfeed specific
-  const todayStr = () => new Date().toISOString().slice(0, 10);
-  const [author, setAuthor] = useState("");
-  const [publisher, setPublisher] = useState("");
-  const [source, setSource] = useState("");
-  const [publishedDate, setPublishedDate] = useState("");
-  // Upload date defaults to today and can be adjusted before submitting.
-  const [uploadDate, setUploadDate] = useState(todayStr());
-
-  // World Project specific
-  const [architect, setArchitect] = useState("");
+  // Portfolio details
   const [photographer, setPhotographer] = useState("");
   const [wpLocation, setWpLocation] = useState("");
   const [continent, setContinent] = useState<ContinentType | "">("");
@@ -199,12 +192,6 @@ export default function CreateNewMedia() {
     setTitle("");
     setDescription("");
     setSelectedFiles([]);
-    setAuthor("");
-    setPublisher("");
-    setSource("");
-    setPublishedDate("");
-    setUploadDate(todayStr());
-    setArchitect("");
     setPhotographer("");
     setWpLocation("");
     setCategory("");
@@ -226,25 +213,9 @@ export default function CreateNewMedia() {
       return false;
     }
 
-    switch (activeTab) {
-      case "newsfeed":
-        if (!author || !publisher || !source || !publishedDate || !uploadDate) {
-          toast.error("Please fill all newsfeed fields.");
-          return false;
-        }
-        break;
-      case "world-project":
-        if (!architect || !photographer || !wpLocation) {
-          toast.error("Please fill all world project fields.");
-          return false;
-        }
-        break;
-      case "portfolio":
-        if (!category || !year) {
-          toast.error("Please fill all portfolio fields.");
-          return false;
-        }
-        break;
+    if (!category || !year) {
+      toast.error("Please fill all portfolio fields.");
+      return false;
     }
     return true;
   };
@@ -252,57 +223,26 @@ export default function CreateNewMedia() {
   const handleSubmit = async () => {
     if (!validateForm()) return;
 
-    // Map types to backend enums
-    const contentTypeMap: Record<MediaType, string> = {
-      newsfeed: "NEWS",
-      "world-project": "WORLD_PROJECT",
-      portfolio: "PORTFOLIO",
-    };
-
-    // Step 1: Prepare metadata for initial creation
+    // Step 1: Prepare metadata for initial creation. This form now only
+    // creates portfolio entries; Studio and Shop have their own forms.
     const metadata: any = {
-      contentType: contentTypeMap[activeTab],
+      contentType: "PORTFOLIO",
       title: title,
       content: description, // Backend field is "content"
     };
 
-    // Add type-specific fields
-    switch (activeTab) {
-      case "newsfeed":
-        metadata.author = author;
-        metadata.publisher = publisher;
-        metadata.source = source;
-        metadata.photographer = photographer;
-        metadata.publishDate = new Date(publishedDate).toISOString();
-        metadata.uploadDate = new Date(uploadDate).toISOString();
-        break;
-      case "world-project":
-        metadata.architect = architect;
-        metadata.photographer = photographer;
-        metadata.location = wpLocation;
-        metadata.continent = continent; // Backend field is "continent"
-        metadata.climate = climate; // Backend field is "climate"
-        metadata.category = category;
-        // Only meaningful behind the "Other" option.
-        if (category === "OTHER" && categoryOther.trim()) {
-          metadata.categoryOther = categoryOther.trim();
-        }
-        metadata.projectYear = parseInt(year); // Backend field is "projectYear"
-        break;
-      case "portfolio":
-        metadata.category = category; // Enum value (e.g., RESIDENTIAL)
-        if (category === "OTHER" && categoryOther.trim()) {
-          metadata.categoryOther = categoryOther.trim();
-        }
-        metadata.projectYear = parseInt(year); // Backend field is "projectYear"
-        // Portfolio also collects these â€” persist them so the detail page can
-        // show something other than "TBA".
-        if (photographer) metadata.photographer = photographer;
-        if (wpLocation) metadata.location = wpLocation;
-        if (continent) metadata.continent = continent;
-        if (climate) metadata.climate = climate;
-        break;
+    // Portfolio-specific fields
+    metadata.category = category; // Enum value (e.g., RESIDENTIAL)
+    if (category === "OTHER" && categoryOther.trim()) {
+      metadata.categoryOther = categoryOther.trim();
     }
+    metadata.projectYear = parseInt(year); // Backend field is "projectYear"
+    // Portfolio also collects these â€” persist them so the detail page can
+    // show something other than "TBA".
+    if (photographer) metadata.photographer = photographer;
+    if (wpLocation) metadata.location = wpLocation;
+    if (continent) metadata.continent = continent;
+    if (climate) metadata.climate = climate;
 
     try {
       // 1. Create Media Metadata
@@ -346,228 +286,8 @@ export default function CreateNewMedia() {
 
   const renderTabContent = () => {
     switch (activeTab) {
-      case "newsfeed":
-        return (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Author <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  placeholder="Enter author name"
-                  value={author}
-                  onChange={(e) => setAuthor(e.target.value)}
-                  className="border-gray-300"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Publisher <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  placeholder="e.g., The Independent"
-                  value={publisher}
-                  onChange={(e) => setPublisher(e.target.value)}
-                  className="border-gray-300"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Photo Credits <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  placeholder="Enter photographer name"
-                  value={photographer}
-                  onChange={(e) => setPhotographer(e.target.value)}
-                  className="border-gray-300"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Source name <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  placeholder="e.g., Reuters"
-                  value={source}
-                  onChange={(e) => setSource(e.target.value)}
-                  className="border-gray-300"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Published Date <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  type="date"
-                  value={publishedDate}
-                  onChange={(e) => setPublishedDate(e.target.value)}
-                  className="border-gray-300"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Upload Date <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  type="date"
-                  value={uploadDate}
-                  onChange={(e) => setUploadDate(e.target.value)}
-                  className="border-gray-300"
-                />
-                <p className="mt-1 text-xs text-gray-500">Defaults to today.</p>
-              </div>
-            </div>
-          </>
-        );
-
-      case "world-project":
-        return (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Continent <span className="text-red-500">*</span>
-                </label>
-                <Select
-                  value={continent}
-                  onValueChange={(val) => setContinent(val as ContinentType)}
-                >
-                  <SelectTrigger className="border-gray-300 w-full text-gray-500">
-                    <SelectValue placeholder="Select Continent" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-white">
-                    {CONTINENT_CONFIGS.map((config) => (
-                      <SelectItem
-                        key={config.value}
-                        value={config.value}
-                        className="text-gray-700 cursor-pointer"
-                      >
-                        {config.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Climate <span className="text-red-500">*</span>
-                </label>
-                <Select
-                  value={climate}
-                  onValueChange={(val) => setClimate(val as ClimateType)}
-                >
-                  <SelectTrigger className="border-gray-300 w-full text-gray-500">
-                    <SelectValue placeholder="Select Climate" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-white">
-                    {CLIMATE_CONFIGS.map((config) => (
-                      <SelectItem
-                        key={config.value}
-                        value={config.value}
-                        className="text-gray-700 cursor-pointer"
-                      >
-                        {config.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Architect <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  placeholder="Enter architect name"
-                  value={architect}
-                  onChange={(e) => setArchitect(e.target.value)}
-                  className="border-gray-300"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Photographer <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  placeholder="Enter photographer name"
-                  value={photographer}
-                  onChange={(e) => setPhotographer(e.target.value)}
-                  className="border-gray-300"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Location <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  placeholder="e.g., Dubai, UAE"
-                  value={wpLocation}
-                  onChange={(e) => setWpLocation(e.target.value)}
-                  className="border-gray-300"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Year <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  type="number"
-                  placeholder="e.g., 2024"
-                  value={year}
-                  onChange={(e) => setYear(e.target.value)}
-                  className="border-gray-300"
-                  min="1900"
-                  max={new Date().getFullYear() + 10}
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Project Type <span className="text-red-500">*</span>
-              </label>
-              <Select
-                value={category}
-                onValueChange={(val) => setCategory(val)}
-              >
-                <SelectTrigger className="border-gray-300 w-full text-gray-500">
-                  <SelectValue placeholder="Select Project Type" />
-                </SelectTrigger>
-                <SelectContent className="bg-white border border-gray-300">
-                  {CATEGORY.map((config) => (
-                    <SelectItem
-                      key={config.value}
-                      value={config.value}
-                      className="text-gray-700 cursor-pointer hover:bg-gray-800 hover:text-white"
-                    >
-                      {config.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {/* "Other" is only meaningful with a description of what it is. */}
-              {category === "OTHER" && (
-                <Input
-                  value={categoryOther}
-                  onChange={(e) => setCategoryOther(e.target.value)}
-                  placeholder="Describe the category..."
-                  className="border-gray-300 mt-2"
-                />
-              )}
-            </div>
-          </>
-        );
-
       case "portfolio":
+      default:
         return (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -708,8 +428,8 @@ export default function CreateNewMedia() {
         {/* Tabs */}
         <div className="flex gap-2 mb-6 border-b border-gray-200">
           {[
-            { id: "newsfeed", label: "Newsfeed" },
-            { id: "world-project", label: "World Project" },
+            { id: "studio", label: "From the Studio" },
+            { id: "shop", label: "Shop" },
             { id: "portfolio", label: "Portfolio" },
           ].map((tab) => (
             <button
@@ -727,6 +447,10 @@ export default function CreateNewMedia() {
           ))}
         </div>
 
+        {activeTab === "studio" && <StudioVideoForm />}
+        {activeTab === "shop" && <ShopProductForm />}
+
+        {activeTab === "portfolio" && (
         <div className="space-y-4">
           {/* Common Fields */}
           <div>
@@ -734,15 +458,11 @@ export default function CreateNewMedia() {
                 project name â€” which is what the placeholder has always said.
                 Only a newsfeed item has a "Title". */}
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              {activeTab === "newsfeed" ? "Title" : "Project Name"}{" "}
+              Project Name{" "}
               <span className="text-red-500">*</span>
             </label>
             <Input
-              placeholder={
-                activeTab === "newsfeed"
-                  ? "Enter the headline"
-                  : "Enter Project Name"
-              }
+              placeholder="Enter Project Name"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="border-gray-300"
@@ -881,6 +601,7 @@ export default function CreateNewMedia() {
             {isLoading ? "Uploading..." : "Upload Media"}
           </Button>
         </div>
+        )}
       </CardContent>
     </Card>
   );

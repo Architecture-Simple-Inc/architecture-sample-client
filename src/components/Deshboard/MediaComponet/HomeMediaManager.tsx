@@ -25,11 +25,12 @@ import {
 import EditMediaModal from "./EditMediaModal";
 import { useCanEdit } from "@/hooks/useDashboardAccess";
 
-// Only World Project and Portfolio media can be featured on the home hero.
-type MediaFilterType = "WORLD_PROJECT" | "PORTFOLIO";
+// Only Portfolio media can be featured on the home hero. World Project was
+// retired with the Catalog; Shop items are featured from the Shop list instead
+// and appear as a card over the hero.
+type MediaFilterType = "PORTFOLIO";
 
 const MEDIA_TYPE_OPTIONS: { label: string; value: MediaFilterType }[] = [
-  { label: "World Project", value: "WORLD_PROJECT" },
   { label: "Portfolio", value: "PORTFOLIO" },
 ];
 
@@ -48,7 +49,7 @@ export default function HomeMediaManager() {
   const [isEditOpen, setIsEditOpen] = useState(false);
 
   // Dialog state
-  const [selectedMediaType, setSelectedMediaType] = useState<MediaFilterType>("WORLD_PROJECT");
+  const [selectedMediaType, setSelectedMediaType] = useState<MediaFilterType>("PORTFOLIO");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 

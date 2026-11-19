@@ -383,56 +383,79 @@ export default function ScheduleAppointmentSection({
           <div className="space-y-4">
             <h2 className="text-md font-semibold">Meeting Address</h2>
 
-            <div>
-              <Label htmlFor="meetingStreetAddress" className="text-xs">
-                Street Address{" "}
-                <span className="text-red-500 font-semibold">*</span>
-              </Label>
-              <Input
-                id="meetingStreetAddress"
-                name="meetingStreetAddress"
-                value={formData.meetingStreetAddress || ""}
-                onChange={(e) =>
-                  handleMeetingField("meetingStreetAddress", e.target.value)
-                }
-                className="mt-1"
-                placeholder="Street address where we should meet"
-              />
-              <FieldError message={errors.meetingStreetAddress} />
-            </div>
+            {/* Street | Apt | City | Zip */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div className="md:col-span-4">
+                <Label htmlFor="meetingStreetAddress" className="text-xs">
+                  Street Address{" "}
+                  <span className="text-red-500 font-semibold">*</span>
+                </Label>
+                <Input
+                  id="meetingStreetAddress"
+                  name="meetingStreetAddress"
+                  value={formData.meetingStreetAddress || ""}
+                  onChange={(e) =>
+                    handleMeetingField("meetingStreetAddress", e.target.value)
+                  }
+                  className="mt-1"
+                  placeholder="Street address where we should meet"
+                />
+                <FieldError message={errors.meetingStreetAddress} />
+              </div>
 
-            <div>
-              <Label htmlFor="meetingAptSuiteUnit" className="text-xs">
-                Apt / Suite / Unit
-              </Label>
-              <Input
-                id="meetingAptSuiteUnit"
-                name="meetingAptSuiteUnit"
-                value={formData.meetingAptSuiteUnit || ""}
-                onChange={(e) =>
-                  handleMeetingField("meetingAptSuiteUnit", e.target.value)
-                }
-                className="mt-1"
-                placeholder="Optional"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="meetingCountry" className="text-xs">
-                Country <span className="text-red-500 font-semibold">*</span>
-              </Label>
-              <div className="mt-1">
-                <CountrySelect
-                  id="meetingCountry"
-                  value={formData.meetingCountry || ""}
-                  onChange={handleMeetingCountryChange}
+              <div className="md:col-span-2">
+                <Label htmlFor="meetingAptSuiteUnit" className="text-xs">
+                  Apt / Suite / Unit
+                </Label>
+                <Input
+                  id="meetingAptSuiteUnit"
+                  name="meetingAptSuiteUnit"
+                  value={formData.meetingAptSuiteUnit || ""}
+                  onChange={(e) =>
+                    handleMeetingField("meetingAptSuiteUnit", e.target.value)
+                  }
+                  className="mt-1"
+                  placeholder="Optional"
                 />
               </div>
-              <FieldError message={errors.meetingCountry} />
+
+              <div className="md:col-span-4">
+                <Label htmlFor="meetingCity" className="text-xs">
+                  City <span className="text-red-500 font-semibold">*</span>
+                </Label>
+                <div className="mt-1">
+                  <CitySelect
+                    id="meetingCity"
+                    value={formData.meetingCity || ""}
+                    onChange={(value) =>
+                      handleMeetingField("meetingCity", value)
+                    }
+                  />
+                </div>
+                <FieldError message={errors.meetingCity} />
+              </div>
+
+              <div className="md:col-span-2">
+                <Label htmlFor="meetingZipCode" className="text-xs">
+                  Zip Code / Postal code{" "}
+                  <span className="text-red-500 font-semibold">*</span>
+                </Label>
+                <Input
+                  id="meetingZipCode"
+                  name="meetingZipCode"
+                  value={formData.meetingZipCode || ""}
+                  onChange={(e) =>
+                    handleMeetingField("meetingZipCode", e.target.value)
+                  }
+                  className="mt-1"
+                />
+                <FieldError message={errors.meetingZipCode} />
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
+            {/* State | Country */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div className="md:col-span-6">
                 <Label htmlFor="meetingState" className="text-xs">
                   State / Province{" "}
                   <span className="text-red-500 font-semibold">*</span>
@@ -450,38 +473,19 @@ export default function ScheduleAppointmentSection({
                 <FieldError message={errors.meetingState} />
               </div>
 
-              <div>
-                <Label htmlFor="meetingCity" className="text-xs">
-                  City <span className="text-red-500 font-semibold">*</span>
+              <div className="md:col-span-6">
+                <Label htmlFor="meetingCountry" className="text-xs">
+                  Country <span className="text-red-500 font-semibold">*</span>
                 </Label>
                 <div className="mt-1">
-                  <CitySelect
-                    id="meetingCity"
-                    value={formData.meetingCity || ""}
-                    onChange={(value) =>
-                      handleMeetingField("meetingCity", value)
-                    }
+                  <CountrySelect
+                    id="meetingCountry"
+                    value={formData.meetingCountry || ""}
+                    onChange={handleMeetingCountryChange}
                   />
                 </div>
-                <FieldError message={errors.meetingCity} />
+                <FieldError message={errors.meetingCountry} />
               </div>
-            </div>
-
-            <div>
-              <Label htmlFor="meetingZipCode" className="text-xs">
-                Zip / Postal Code{" "}
-                <span className="text-red-500 font-semibold">*</span>
-              </Label>
-              <Input
-                id="meetingZipCode"
-                name="meetingZipCode"
-                value={formData.meetingZipCode || ""}
-                onChange={(e) =>
-                  handleMeetingField("meetingZipCode", e.target.value)
-                }
-                className="mt-1"
-              />
-              <FieldError message={errors.meetingZipCode} />
             </div>
 
             <p className="text-xs text-gray-500">

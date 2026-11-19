@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 import ProjectPhoto from "@/components/Common/ProjectPhoto";
 import { toProjectImages, type ProjectImage } from "@/utils/projectImage";
+import FeaturedShopItem from "@/components/catalog/FeaturedShopItem";
 
 /**
  * The hero takes exactly the height the layout has left below the navbar —
@@ -277,6 +278,9 @@ function Hero() {
           )}
         </div>
       </div>
+
+      {/* Shop items featured on the home page */}
+      <FeaturedShopItem />
     </div>
   );
 }

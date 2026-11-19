@@ -5,412 +5,318 @@ export default function MediaCopyright() {
       <div className="max-w-4xl mx-auto px-4 py-10 sm:px-6 lg:px-8 pb-20">
         {/* Page Title */}
         <h1 className="text-xl font-semibold mb-10 text-center">
-          Media Copyright &amp; Content Policy
+          Copyright Licensing & Shop Policy
         </h1>
 
         <div className="text-gray-700">
           {/* Effective Date */}
           <p className="text-sm mb-8">
-            <span className="font-semibold">Effective Date:</span> August 8,
+            <span className="font-semibold">Effective Date:</span> October 31,
             2026
           </p>
 
           {/* Introduction */}
           <section className="mb-8">
             <p className="text-sm leading-6 mb-4">
-              Architecture Simple (“Architecture Simple,” “we,” “us,” or “our”)
-              respects the intellectual property rights of architects,
-              designers, photographers, artists, firms, and other content
-              creators. This Media Copyright &amp; Content Policy (“Policy”)
-              explains how we handle architectural projects, photographs,
-              drawings, renderings, videos, written materials, and other
-              creative works (collectively, “Media”) featured through our
-              website, social media, and other platforms.
+              Architecture Simple Inc. (“Architecture Simple,” “we,” “us,” or
+              “our”) respects intellectual property rights. This Policy governs
+              the ownership, use, licensing, purchase, and protection of
+              architectural plans, designs, drawings, templates, educational
+              materials, photographs, videos, merchandise, and other content
+              (“Content”) offered through architecturesimple.com and associated
+              platforms.
             </p>
 
             <p className="text-sm leading-6 mb-4">
-              This Policy is incorporated into our Terms of Service. Our Privacy
-              Policy governs personal information. We are based in California,
-              United States.
-            </p>
-
-            <p className="text-sm leading-6">
-              Professional architectural services are provided exclusively under
-              separate written agreements. This Policy does not create or govern
-              any professional services relationship.
+              Use of publicly available Content is subject to applicable
+              intellectual property laws. Purchases are subject to this Policy
+              upon affirmative acceptance at checkout. Professional
+              architectural services are governed by separate written
+              agreements.
             </p>
           </section>
 
-          {/* 1. Purpose of Our Media */}
+          {/* 1. Ownership and Permitted Use */}
           <section className="mb-8">
             <h2 className="text-md font-medium mb-4">
-              1. Purpose of Our Media
+              1. Ownership & Permitted Use
             </h2>
 
             <p className="text-sm leading-6 mb-4">
-              Architecture Simple Media exists to highlight and share
-              exceptional architecture, design, and related creative work for
-              educational, editorial, informational, and promotional purposes.
-            </p>
-
-            <p className="text-sm leading-6 mb-4">
-              Unless expressly stated otherwise, we do not claim ownership of
-              third-party architectural projects, photographs, drawings,
-              renderings, or other creative works. Ownership remains with the
-              applicable architect, firm, photographer, artist, designer,
-              client, or other rights holder.
-            </p>
-
-            <p className="text-sm leading-6">
-              Certain uses may be permitted under applicable law, including 17
-              U.S.C. § 120 (pictorial representations of architectural works),
-              fair use or fair dealing doctrines, licenses, permissions, or
-              other lawful bases.
+              Original Content owned by Architecture Simple is protected by
+              copyright and intellectual property laws. All rights not expressly
+              granted are reserved. Third-party Content remains the property of
+              its respective rights holders. Purchasing or downloading Content
+              does not transfer ownership.
+              <br /> <br />
+              Public Content may be viewed for personal, educational, and
+              informational purposes. Unless authorized by law, written
+              permission, or an applicable license, users may not reproduce,
+              resell, redistribute, sublicense, commercially exploit, remove
+              ownership notices from, falsely claim ownership of, or use Content
+              for unauthorized advertising, merchandise, or construction. These
+              restrictions do not limit fair use or other statutory rights.
             </p>
           </section>
 
-          {/* 2. Third-Party Content */}
-          <section className="mb-8">
-            <h2 className="text-md font-medium mb-4">2. Third-Party Content</h2>
-
-            <p className="text-sm leading-6">
-              We may feature third-party content. Where reasonably available, we
-              provide appropriate attribution (project name, architect or firm,
-              photographer, and other relevant contributors). Attribution does
-              not itself constitute ownership or a license beyond the rights we
-              have lawfully obtained. We make reasonable efforts to identify
-              rights holders and obtain permission or rely on applicable rights.
-              Information supplied to us may occasionally be incomplete or
-              inaccurate.
-            </p>
-          </section>
-
-          {/* 3. Permissions and Licensing */}
+          {/* 2. Shop Products & Purchases */}
           <section className="mb-8">
             <h2 className="text-md font-medium mb-4">
-              3. Permissions and Licensing
+              2. Shop Products &amp; Purchases
             </h2>
 
             <p className="text-sm leading-6 mb-4">
-              We may receive Media from architects, firms, photographers,
-              designers, artists, representatives, owners, or other authorized
-              parties. By submitting or providing Media, you represent and
-              warrant that you have the authority to do so and to grant the
-              rights described herein.
+              Architecture Simple offers residential and commercial
+              architectural plans, digital templates, educational resources,
+              merchandise, and related products. Product descriptions define
+              contents, format, price, and scope. Taxes, shipping, and fees are
+              disclosed before payment.
             </p>
 
-            <p className="text-sm leading-6 mb-4">
-              Submission does not transfer ownership of the underlying copyright
-              unless expressly agreed in writing.
-            </p>
-
-            <p className="text-sm leading-6">
-              You grant Architecture Simple a non-exclusive, royalty-free,
-              worldwide, sublicensable license to use, reproduce, distribute,
-              publicly display, publicly perform, prepare derivative works from
-              (including cropping, resizing, captioning, formatting, and editing
-              for web, social media, and promotional purposes), and promote the
-              Media solely for our educational, editorial, informational, and
-              promotional purposes across our platforms, for as long as we
-              feature or archive the content (or as otherwise agreed in
-              writing).
-            </p>
-          </section>
-
-          {/* 4. Copyright Ownership */}
-          <section className="mb-8">
-            <h2 className="text-md font-medium mb-4">4. Copyright Ownership</h2>
-
-            <p className="text-sm leading-6 mb-4">
-              Copyright and other intellectual-property rights in third-party
-              Media remain with their respective owners. Architecture Simple’s
-              compilation, arrangement, editorial presentation, captions,
-              written descriptions, branding, and original materials are
-              protected by applicable intellectual-property laws, including
-              United States and California law.
-            </p>
-
-            <p className="text-sm leading-6">
-              Nothing on our platforms grants any visitor permission to
-              reproduce, redistribute, modify, sell, or commercially exploit
-              third-party Media without authorization from the applicable rights
-              holder. Ownership of instruments of service and project-specific
-              intellectual property created under professional engagements is
-              governed exclusively by the separate written professional services
-              agreement.
-            </p>
-          </section>
-
-          {/* 5. Use of Architecture Simple Media */}
-          <section className="mb-8">
-            <h2 className="text-md font-medium mb-4">
-              5. Use of Architecture Simple Media
-            </h2>
-
-            <p className="text-sm leading-6 mb-4">
-              Visitors may view Media for personal, informational, and
-              non-commercial purposes, subject to applicable intellectual-
-              property rights.
-            </p>
-
-            <p className="text-sm leading-6 mb-4">
-              Unless expressly authorized in writing by the rights holder (or by
-              us for our own original materials), you may not:
-            </p>
-
-            <ul className="text-sm leading-6 list-disc pl-6 space-y-1 mb-4">
-              <li>Reproduce or redistribute Media for commercial purposes;</li>
-              <li>Remove copyright notices, credits, or attribution;</li>
-              <li>Present third-party work as your own;</li>
-              <li>
-                Modify or manipulate Media in a manner that misrepresents its
-                creator or source;
-              </li>
-              <li>
-                Use Media in advertising, marketing, products, publications, or
-                other commercial materials; or
-              </li>
-              <li>
-                Create derivative works except as permitted by law (including
-                fair use or equivalent).
-              </li>
-            </ul>
-
-            <p className="text-sm leading-6">
-              Some exterior architectural photography taken from public places
-              may involve considerations under 17 U.S.C. § 120 or similar
-              principles. Obtain permission from the copyright owner where
-              required.
-            </p>
-          </section>
-
-          {/* 6. DMCA Copyright Policy & Takedown Requests */}
-          <section className="mb-8">
-            <h2 className="text-md font-medium mb-4">
-              6. DMCA Copyright Policy &amp; Takedown Requests
-            </h2>
-
-            <p className="text-sm leading-6 mb-4">
-              We comply with the Digital Millennium Copyright Act (DMCA), 17
-              U.S.C. § 512.
+            <p className="text-sm leading-6 mb-6">
+              Orders are subject to verification and acceptance. Architecture
+              Simple may cancel orders for payment failure, suspected fraud, or
+              material listing errors and will refund payments collected for
+              canceled items.
             </p>
 
             <h3 className="text-sm font-semibold mb-3">
-              Designated DMCA Agent
+              Architectural Plans - Single-Use Construction License
             </h3>
 
-            <p className="text-sm leading-6 mb-2">
-              Architecture Simple
-              <br />
-              California, United States
-              <br />
-              Email: contactus@architecturesimple.com
+            <p className="text-sm leading-6 mb-4">
+              Each purchased plan package grants a limited, non-exclusive,
+              non-transferable license to construct the building or complete
+              configuration of buildings depicted in the plans one time, at one
+              location. The license covers only the quantity, arrangement, and
+              scope expressly shown in the purchased package.
             </p>
 
             <p className="text-sm leading-6 mb-4">
-              To file a notice of claimed copyright infringement, send a written
-              communication to the DMCA Agent that includes substantially the
-              elements required by 17 U.S.C. § 512(c)(3): physical or electronic
-              signature; identification of the copyrighted work(s);
-              identification of the allegedly infringing material with
-              information reasonably sufficient to locate it (URL preferred);
-              your contact information; a good-faith belief statement; and a
-              perjury statement of authority to act.
+              Purchasers may print, reproduce, and share drawings as reasonably
+              necessary for professional review, coordination, permitting,
+              bidding, and construction of the authorized project. Multiple
+              copies for that project do not constitute additional uses.
+            </p>
+
+            <p className="text-sm leading-6 mb-6">
+              Plans may not be used for subsequent construction, additional
+              buildings, or construction at another location without a separate
+              license. Resale, sublicensing, and distribution unrelated to the
+              authorized project are prohibited. Copyright remains with
+              Architecture Simple.
+            </p>
+
+            <h3 className="text-sm font-semibold mb-3">
+              Plan Conditions &amp; Professional Services
+            </h3>
+
+            <p className="text-sm leading-6 mb-4">
+              Architectural plans are prepared by or under the responsible
+              control of a California-licensed architect. Unless otherwise
+              specified, shop plans are generic, not site-specific, and do not
+              include project-specific professional services. Plans are not
+              guaranteed to satisfy the codes, zoning, structural,
+              accessibility, or site requirements of any particular
+              jurisdiction.
             </p>
 
             <p className="text-sm leading-6 mb-4">
-              Upon receipt of a substantially compliant notice we will respond
-              expeditiously to remove or disable access and will take reasonable
-              steps to notify the poster where applicable.
+              Purchasers must obtain all professional review, adaptation,
+              engineering, permits, approvals, and other services legally
+              required for their projects. Where required by law, architectural
+              documents must be appropriately signed, sealed, and issued by the
+              responsible licensed professional. Any shop plan provided without
+              a professional seal is not represented as an approved
+              construction document.
             </p>
 
-            <p className="text-sm leading-6 mb-4">
-              Counter-notifications may be submitted pursuant to 17 U.S.C. §
-              512(g)(3). We follow the statutory process.
+            <p className="text-sm leading-6 mb-6">
+              Architecture Simple may provide plan adaptation, professional
+              review, sealing, and related architectural services only under a
+              separate written professional services agreement. Purchasing a
+              plan license alone does not engage Architecture Simple for those
+              services. Nothing in this Policy waives professional
+              responsibilities imposed by applicable law.
             </p>
 
-            <p className="text-sm leading-6 mb-4">
-              It is our policy to terminate, in appropriate circumstances, users
-              or accounts of repeat infringers. We accommodate standard
-              technical measures. Misrepresentation may create liability under
-              17 U.S.C. § 512(f).
-            </p>
+            <h3 className="text-sm font-semibold mb-3">Other Products</h3>
 
             <p className="text-sm leading-6">
-              For other copyright, attribution, licensing, or intellectual-
-              property concerns (U.S. or international), contact
-              contactus@architecturesimple.com with relevant details. We will
-              review legitimate requests and may remove, modify, or restrict
-              access while investigating. Removal is not guaranteed where we
-              have a license, permission, fair use or equivalent, 17 U.S.C. §
-              120 or similar basis, or other lawful ground.
+              Digital templates and educational products are licensed solely
+              for the uses specified at purchase. Unauthorized resale,
+              redistribution, and sublicensing are prohibited. Purchasing
+              physical merchandise transfers ownership of the item only —
+              underlying intellectual property remains with Architecture
+              Simple.
             </p>
           </section>
 
-          {/* 7. Corrections and Attribution */}
+          {/* 3. Delivery, Returns & Refunds */}
           <section className="mb-8">
             <h2 className="text-md font-medium mb-4">
-              7. Corrections and Attribution
+              3. Delivery, Returns &amp; Refunds
             </h2>
 
+            <h3 className="text-sm font-semibold mb-3">Digital Products</h3>
+
+            <p className="text-sm leading-6 mb-6">
+              Digital products are delivered electronically. Sales are final
+              once the purchased files are delivered or made accessible, except
+              where a refund or other remedy is required by law (including for
+              defective, materially misdescribed, or undelivered products).
+            </p>
+
+            <h3 className="text-sm font-semibold mb-3">Physical Merchandise</h3>
+
+            <p className="text-sm leading-6 mb-4">
+              Unused merchandise in original condition and packaging may be
+              returned within 30 days of delivery with proof of purchase.
+              Customers must contact Architecture Simple to initiate a return
+              and are responsible for return shipping unless the item is
+              defective, incorrect, or applicable law requires otherwise.
+              Customized products are non-returnable except as required by law.
+              Approved refunds are issued to the original payment method after
+              inspection. Original shipping charges are nonrefundable unless
+              required by law or the return results from Architecture Simple’s
+              error.
+            </p>
+
             <p className="text-sm leading-6">
-              Contact contactus@architecturesimple.com if you believe a project
-              has been incorrectly attributed or information is inaccurate. We
-              will make reasonable efforts to investigate and correct material
-              errors.
+              For delivery issues, returns, or refund requests, email{" "}
+              <span className="font-semibold">
+                contactus@architecturesimple.com
+              </span>{" "}
+              with order details. Nothing in this section limits applicable
+              consumer protection rights.
             </p>
           </section>
 
-          {/* 8. User-Submitted Content */}
+          {/* 4. Indemnification, Liability & Enforcement */}
           <section className="mb-8">
             <h2 className="text-md font-medium mb-4">
-              8. User-Submitted Content
+              4. Indemnification, Liability &amp; Enforcement
             </h2>
 
+            <h3 className="text-sm font-semibold mb-3">Indemnification</h3>
+
             <p className="text-sm leading-6 mb-4">
-              By submitting Media or other User Content you represent and
-              warrant that:
+              To the extent permitted by law, purchasers agree to indemnify and
+              hold harmless Architecture Simple and its officers, directors,
+              employees, and agents against third-party claims, losses,
+              damages, and reasonable legal expenses arising from:
             </p>
 
             <ul className="text-sm leading-6 list-disc pl-6 space-y-1 mb-4">
               <li>
-                You own the content or possess sufficient rights and authority
-                to submit it and grant the license below;
+                Unauthorized construction or use beyond the purchased license
               </li>
               <li>
-                The content does not infringe any intellectual-property,
-                privacy, publicity, or other rights;
+                Modifications made or directed by purchasers or their
+                contractors
               </li>
               <li>
-                You have obtained all necessary permissions and releases,
-                including model, property, or publicity releases for any
-                identifiable individuals (under California Civil Code § 3344 and
-                analogous laws); and
+                Failure to obtain legally required professional review, permits,
+                or approvals
               </li>
               <li>
-                All information you provide is accurate to the best of your
-                knowledge.
+                Construction or occupancy activities under the purchaser’s
+                responsibility
               </li>
             </ul>
 
-            <h3 className="text-sm font-semibold mb-3">License Grant</h3>
-
-            <p className="text-sm leading-6 mb-4">
-              You grant Architecture Simple a non-exclusive, royalty-free,
-              worldwide, sublicensable license to use, reproduce, distribute,
-              publicly display, publicly perform, prepare derivative works from
-              (including cropping, resizing, captioning, formatting, and
-              editing), and promote the content solely for our educational,
-              editorial, informational, and promotional purposes across our
-              platforms, for as long as we feature or archive it (unless
-              otherwise agreed in writing). Ownership of the underlying
-              copyright remains with you or the applicable rights holder.
+            <p className="text-sm leading-6 mb-6">
+              This obligation excludes claims to the extent caused by
+              Architecture Simple’s negligence, professional misconduct, or
+              liability that cannot lawfully be transferred. It survives
+              termination of the license and completion or abandonment of the
+              project.
             </p>
 
-            <h3 className="text-sm font-semibold mb-3">Indemnification</h3>
+            <h3 className="text-sm font-semibold mb-3">
+              Warranties &amp; Liability
+            </h3>
+
+            <p className="text-sm leading-6 mb-6">
+              Except as expressly stated or required by law, Architecture Simple
+              does not guarantee that generic plans or digital products are
+              suitable for any particular project, site, or jurisdiction. To
+              the maximum extent permitted by law, Architecture Simple excludes
+              liability for indirect, incidental, consequential, special, or
+              punitive damages arising from products or Content under this
+              Policy. Nothing limits non-waivable consumer rights, legally
+              required warranties, or professional responsibilities imposed by
+              law.
+            </p>
+
+            <h3 className="text-sm font-semibold mb-3">Enforcement</h3>
 
             <p className="text-sm leading-6">
-              You agree to indemnify, defend, and hold harmless Architecture
-              Simple and its officers, directors, employees, agents, and
-              affiliates from and against any and all claims, damages, losses,
-              liabilities, costs, and expenses (including reasonable attorneys’
-              fees) arising out of or related to your submission or your breach
-              of the foregoing representations.
+              Unauthorized construction, resale, redistribution, sublicensing,
+              or commercial exploitation constitutes a material license
+              violation and may constitute copyright infringement. Architecture
+              Simple may terminate affected licenses, restrict platform access,
+              require cessation of unauthorized use and removal of unauthorized
+              copies, and pursue available legal remedies, including injunctive
+              relief, damages, and attorneys’ fees where authorized by law.
             </p>
           </section>
 
-          {/* 9. No Guarantee of Rights Information */}
+          {/* 5. Third-Party Content, Copyright Complaints & General Terms */}
           <section className="mb-8">
             <h2 className="text-md font-medium mb-4">
-              9. No Guarantee of Rights Information
-            </h2>
-
-            <p className="text-sm leading-6">
-              We strive to provide accurate ownership and attribution
-              information but cannot guarantee that every detail is complete,
-              current, or error-free. Please contact us to report issues.
-            </p>
-          </section>
-
-          {/* 10. Limitation of Liability */}
-          <section className="mb-8">
-            <h2 className="text-md font-medium mb-4">
-              10. Limitation of Liability
-            </h2>
-
-            <p className="text-sm leading-6 mb-4">
-              To the maximum extent permitted by applicable law, Architecture
-              Simple and its officers, directors, employees, and agents shall
-              not be liable for any indirect, incidental, special,
-              consequential, punitive, or exemplary damages arising out of or
-              related to the Media or this Policy. Our total aggregate liability
-              shall not exceed the greater of One Hundred U.S. Dollars (US $100)
-              or the amount (if any) you paid us for the specific item giving
-              rise to the claim.
-            </p>
-
-            <p className="text-sm leading-6">
-              Liability arising from professional architectural services is
-              governed exclusively by the separate written professional services
-              agreement.
-            </p>
-          </section>
-
-          {/* 11. Governing Law, Venue & International Users */}
-          <section className="mb-8">
-            <h2 className="text-md font-medium mb-4">
-              11. Governing Law, Venue &amp; International Users
+              5. Third-Party Content, Copyright Complaints &amp; General Terms
             </h2>
 
             <p className="text-sm leading-6 mb-4">
-              This Policy is governed by the laws of the State of California,
-              United States, without regard to conflict-of-law principles, and
-              applicable United States federal law.
+              Architecture Simple may reference third-party works where
+              authorized. Users submitting Content represent that they possess
+              the necessary rights and grant Architecture Simple a
+              non-exclusive, royalty-free, worldwide license to use, reproduce,
+              and display the Content for its submitted purpose. Ownership
+              remains with the respective rights holder. Architecture Simple
+              may remove unlawful or infringing Content. Users are responsible
+              for claims arising from unauthorized submissions.
             </p>
-
-            <p className="text-sm leading-6 mb-4">
-              Any dispute shall be resolved exclusively in the state or federal
-              courts located in Alameda County, California, United States. You
-              consent to personal jurisdiction and venue there.
-            </p>
-
-            <p className="text-sm leading-6">
-              If you are located outside the United States, you consent to the
-              application of California and United States federal law and to the
-              exclusive jurisdiction of the courts identified above, and you
-              consent to the transfer and processing of any related data in the
-              United States.
-            </p>
-          </section>
-
-          {/* 12. Severability, Changes & Miscellaneous */}
-          <section className="mb-8">
-            <h2 className="text-md font-medium mb-4">
-              12. Severability, Changes &amp; Miscellaneous
-            </h2>
-
-            <p className="text-sm leading-6 mb-4">
-              If any provision is held unenforceable, the remaining provisions
-              continue in full force. This Policy, together with our Terms of
-              Service and Privacy Policy, constitutes the entire agreement on
-              this subject. We may update this Policy from time to time; the
-              updated version will be posted with a revised date and continued
-              use constitutes acceptance.
-            </p>
-
-            <p className="text-sm leading-6">
-              Professional architectural services are governed exclusively by
-              separate written agreements. In the event of conflict regarding
-              professional services, the separate agreement controls.
-            </p>
-          </section>
-
-          {/* 13. Contact */}
-          <section className="mb-32">
-            <h2 className="text-md font-medium mb-4">13. Contact Us</h2>
 
             <p className="text-sm leading-6 mb-2">
-              <span className="font-semibold">Architecture Simple</span>
+              Architecture Simple responds to copyright complaints under
+              applicable law, including the DMCA (17 U.S.C. § 512). Notices
+              should identify the copyrighted work, allegedly infringing
+              material and its location, contact information, required legal
+              statements, and an authorized signature.
+            </p>
+
+            <p className="text-sm leading-6 mb-4">
+              <span className="font-semibold">Copyright Contact:</span>{" "}
+              contactus@architecturesimple.com
+            </p>
+
+            <p className="text-sm leading-6 mb-4">
+              Architecture Simple may remove disputed Content, process eligible
+              counter-notifications, and terminate repeat infringers’ access.
+              Where applicable, Architecture Simple will maintain a registered
+              DMCA designated agent and publish the required agent information.
+            </p>
+
+            <p className="text-sm leading-6">
+              This Policy is governed by California law. Subject to applicable
+              law, disputes shall be brought in the state or federal courts
+              located in Alameda County, California. If any provision is
+              unenforceable, the remaining provisions remain effective.
+              Architecture Simple may update this Policy by publishing a
+              revised version. Changes apply prospectively and do not
+              retroactively alter completed purchase licenses except as
+              permitted by law.
+            </p>
+          </section>
+
+          {/* 6. Contact */}
+          <section className="mb-32">
+            <h2 className="text-md font-medium mb-4">6. Contact</h2>
+
+            <p className="text-sm leading-6 mb-2">
+              <span className="font-semibold">Architecture Simple Inc.</span>
             </p>
 
             <p className="text-sm leading-6 mb-2">California, United States</p>
@@ -422,16 +328,12 @@ export default function MediaCopyright() {
               </span>
             </p>
 
-            <p className="text-sm leading-6 mb-2">
+            <p className="text-sm leading-6 mb-6">
               Website: architecturesimple.com
             </p>
 
             <p className="text-sm leading-6">
-              All DMCA notices, copyright, attribution, licensing, and
-              Media-related inquiries go to{" "}
-              <span className="font-semibold">
-                contactus@architecturesimple.com
-              </span>
+              © 2026 Architecture Simple Inc. All rights reserved.
             </p>
           </section>
         </div>

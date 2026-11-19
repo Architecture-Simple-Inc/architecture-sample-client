@@ -20,6 +20,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import MediaPreviewModal from "./MediaPreviewModal";
 import EditMediaModal from "./EditMediaModal";
+import StudioVideoList from "./catalog/StudioVideoList";
+import ShopProductList from "./catalog/ShopProductList";
+import ShopOrdersPanel from "./catalog/ShopOrdersPanel";
+import { useDashboardAccess } from "@/hooks/useDashboardAccess";
 
 const getStatusColor = (status: string) => {
   switch (status) {
@@ -34,12 +38,26 @@ const getStatusColor = (status: string) => {
   }
 };
 
-type FilterType = "ALL" | "PORTFOLIO" | "WORLD_PROJECT" | "NEWS";
+/**
+ * Newsfeed and World Project were replaced by From the Studio and Shop, which
+ * keep their own lists; only Portfolio still lists media content.
+ */
+type FilterType = "STUDIO" | "SHOP" | "ORDERS" | "PORTFOLIO";
+
+const FILTER_LABELS: Record<FilterType, string> = {
+  STUDIO: "FROM THE STUDIO",
+  SHOP: "SHOP",
+  ORDERS: "ORDERS",
+  PORTFOLIO: "PORTFOLIO",
+};
+
+/** Orders carry customers' details and money: the roles the API lets see them. */
+const ORDER_ROLES = ["SUPER_ADMIN", "ADMIN", "MEDIA_MANAGER", "FINANCE"];
 
 const PAGE_SIZE = 10;
 
 export default function RecentActivity() {
-  const [filter, setFilter] = useState<FilterType>("ALL");
+  const [filter, setFilter] = useState<FilterType>("STUDIO");
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -68,13 +86,15 @@ export default function RecentActivity() {
   // The list grows without bound, so it is paged and the page itself scrolls
   // inside the card rather than stretching the column down the screen.
   const [page, setPage] = useState(1);
-  const { data: mediaResponse, isLoading } = useGetAllMediaAdminQuery({
-    type: filter === "ALL" ? undefined : filter,
-    page,
-    limit: PAGE_SIZE,
-  });
+  const isMediaList = filter === "PORTFOLIO";
+  const { data: mediaResponse, isLoading } = useGetAllMediaAdminQuery(
+    { type: "PORTFOLIO", page, limit: PAGE_SIZE },
+    { skip: !isMediaList },
+  );
 
   const canEdit = useCanEdit();
+  const { user } = useDashboardAccess();
+  const canSeeOrders = ORDER_ROLES.includes(user?.role ?? "");
   const [updateMedia] = useUpdateMediaMutation();
   const [deleteMedia] = useDeleteMediaMutation();
 
@@ -122,7 +142,9 @@ export default function RecentActivity() {
       <CardHeader className="border-b border-gray-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
         <CardTitle className="text-sm text-gray-800">Recent Activity</CardTitle>
         <div className="flex gap-1 flex-wrap">
-          {(["ALL", "PORTFOLIO", "WORLD_PROJECT", "NEWS"] as FilterType[]).map((f) => (
+          {(Object.keys(FILTER_LABELS) as FilterType[])
+            .filter((f) => f !== "ORDERS" || canSeeOrders)
+            .map((f) => (
             <Button
               key={f}
               variant={filter === f ? "default" : "outline"}
@@ -133,14 +155,20 @@ export default function RecentActivity() {
               }}
               className="text-[10px] h-7 px-2"
             >
-              {f === "NEWS" ? "NEWSFEED" : f.replace("_", " ")}
+              {FILTER_LABELS[f]}
             </Button>
           ))}
         </div>
       </CardHeader>
       <CardContent className="pt-6">
         <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
-          {isLoading ? (
+          {filter === "STUDIO" ? (
+            <StudioVideoList />
+          ) : filter === "ORDERS" ? (
+            <ShopOrdersPanel />
+          ) : filter === "SHOP" ? (
+            <ShopProductList />
+          ) : isLoading ? (
             <p className="text-center text-sm text-gray-500 py-4">Loading activity...</p>
           ) : activities.length === 0 ? (
             <p className="text-center text-sm text-gray-500 py-4">No recent activity found.</p>
@@ -235,7 +263,7 @@ export default function RecentActivity() {
         </div>
 
         {/* Pagination sits outside the scroll area so it stays reachable. */}
-        {!isLoading && (activities.length > 0 || page > 1) && (
+        {isMediaList && !isLoading && (activities.length > 0 || page > 1) && (
           <div className="flex items-center justify-between gap-2 pt-4 mt-2 border-t border-gray-100">
             <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
               Page {page}

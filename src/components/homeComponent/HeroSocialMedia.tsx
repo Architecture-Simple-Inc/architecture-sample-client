@@ -86,7 +86,7 @@ function HeroSocialMedia({ onNavigation }: { onNavigation?: () => void }) {
               onClick={onNavigation}
               className="text-sm text-gray-500 hover:text-gray-700"
             >
-              Media Copyright & Content Policy
+              Copyright, Licensing & Shop Policy
             </Link>
           </div>
         </div>

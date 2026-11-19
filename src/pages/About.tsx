@@ -22,49 +22,45 @@ const About = () => {
           {/* Left Column */}
           <div className="space-y-6">
             <div className="space-y-6 text-gray-600 text-justify">
+              <h1 className="text-md font-semibold">
+                About Architecture Simple
+              </h1>
               <p className="text-sm">
-                Welcome to Architecture Simple. Established in 2023, we are a
-                premier Architecture Firm and Media Company dedicated to sharing,
-                exploring, and creating Architecture.
+                Founded in 2023, Architecture Simple is an Architecture firm
+                dedicated to exploring, understanding, and creating meaningful
+                buildings.
               </p>
               <p className="text-sm">
-                We believe Architecture is in service to people first, 
-                because it is the people that give identity to a place. Climate,
-                culture, history, native material, and industry, all contribute to that 
-                identity. These ideas should carry through every scale of a project, 
-                from the whole to the detail and from what is immediately perceived 
-                to what is experienced.
+                We believe Architecture exists to serve people and that every
+                place has an identity shaped by its climate, culture, history,
+                materials, and industry. Good Architecture recognizes these
+                conditions and responds with clarity, from the overall building
+                concept to the smallest construction detail.
+              </p>
+              <h1 className="text-md font-semibold">Our Practice</h1>
+              <p className="text-sm">
+                We provide professional Architectural services across
+                residential, commercial, industrial, and infrastructure
+                projects. Led by a licensed architect with experience managing
+                projects for organizations including Tesla, PG&E, and Southern
+                California Edison, our practice combines thoughtful design with
+                the technical expertise required to bring ideas into reality.
               </p>
               <p className="text-sm">
-                This philosophy to our practice has branched into sectors such as residential, 
-                commercial, industrial, and infrastructure projects. Led by a Licensed Architect 
-                with several years of experience managing projects for companies like Tesla, 
-                PG&E, SCE, and many other clients, the studio combines thoughtful design with
-                the technical knowledge required to turn ideas into built work.
+                We believe the best Architectural solutions are not necessarily
+                the most complicated, but those that respond directly to the
+                challenges at hand.
               </p>
+              <h1 className="text-md font-semibold">Our Philosophy</h1>
               <p className="text-sm">
-                Through our media platform, we show Architecture from around
-                the world to celebrate the achievements of other respected
-                Architects. Specifically those who grapple with the challenges 
-                both land and the built world present, and successfully bring those 
-                two worlds together.
-              </p>
-              <p className="text-sm">
-                Through our design practice, we provide Architectural
-                Professional Services across residential and commercial
-                projects, with each project beginning with an understanding of its
-                place, purpose, and people to develop a clear Architectural
-                response for those conditions.
-              </p>
-              <p className="text-sm">
-                At its core, Architecture Simple exist to purely share
-                Architecture and contribute to it. Our media informs our
-                perspective and our practice puts that perspective into action.
-                It is no more complicated than that.
+                Architecture should be functional, true to its place, and
+                deliberate in its construction. Every decision should have a
+                reason, and every element should contribute to the whole. It is
+                no more complicated than that.
               </p>
               <p className="text-sm">Keep it Simple.</p>
               <h1 className="text-md font-semibold">
-                Eric Rivera <br />
+                Eric Rivera, AIA <br />
                 <p className="italic font-light">- Founder & Principal</p>
               </h1>
             </div>

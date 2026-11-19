@@ -1,4 +1,4 @@
-﻿import { createBrowserRouter } from "react-router-dom";
+﻿import { createBrowserRouter, Navigate } from "react-router-dom";
 import React, { Suspense } from "react";
 import { lazyWithReload } from "@/utils/lazyWithReload";
 import App from "../App";
@@ -13,8 +13,13 @@ const AdminDashboard = lazyWithReload(() => import("@/pages/Admin/AdminDashboard
 const Login = lazyWithReload(() => import("@/pages/Login"));
 const Signup = lazyWithReload(() => import("@/pages/Signup"));
 const Services = lazyWithReload(() => import("@/pages/Services"));
-const NewsFeed = lazyWithReload(() => import("@/pages/NewsFeed"));
-const WorldProject = lazyWithReload(() => import("@/pages/WorldProject"));
+// Newsfeed and World Project were replaced by From the Studio and Shop. Their
+// pages are left in the codebase, unrouted, so they can be restored.
+const Shop = lazyWithReload(() => import("@/pages/Shop"));
+const ShopProduct = lazyWithReload(() => import("@/pages/ShopProduct"));
+const FromTheStudio = lazyWithReload(() => import("@/pages/FromTheStudio"));
+const Cart = lazyWithReload(() => import("@/pages/Cart"));
+const ShopOrderPage = lazyWithReload(() => import("@/pages/ShopOrderPage"));
 const NewProject = lazyWithReload(() => import("@/pages/NewProject"));
 const Portfolio = lazyWithReload(() => import("@/pages/Portfolio"));
 const Terms = lazyWithReload(() => import("@/pages/Terms"));
@@ -34,7 +39,6 @@ const Financials = lazyWithReload(() => import("@/pages/Dashboard/Financials"));
 const ForgotPassword = lazyWithReload(() => import("@/pages/ForgotPassword"));
 const ResetPassword = lazyWithReload(() => import("@/pages/ResetPassword"));
 const CreatePassword = lazyWithReload(() => import("@/pages/CreatePassword"));
-const NewsFeedDetails = lazyWithReload(() => import("@/pages/NewsFeedDetails"));
 const WorldProjectDetails = lazyWithReload(() => import("@/pages/WorldProjectDetails"));
 const VerifyEmail = lazyWithReload(() => import("@/pages/VerifyEmail"));
 const MeetingJoin = lazyWithReload(() => import("@/pages/MeetingJoin"));
@@ -86,30 +90,52 @@ const routes = createBrowserRouter([
         ),
       },
       {
-        path: "/newsFeed",
+        path: "/shop",
         element: (
           <SuspenseWrapper>
-            <NewsFeed />
+            <Shop />
           </SuspenseWrapper>
         ),
       },
       {
-        path: "/newsFeed/:id",
+        path: "/shop/:slug",
         element: (
           <SuspenseWrapper>
-            <NewsFeedDetails />
+            <ShopProduct />
           </SuspenseWrapper>
         ),
       },
       {
-        path: "/world-project",
+        // Before /shop/:slug only for readability; the static segment wins anyway.
+        path: "/shop/order/:id",
         element: (
           <SuspenseWrapper>
-            <WorldProject />
+            <ShopOrderPage />
           </SuspenseWrapper>
         ),
       },
       {
+        path: "/cart",
+        element: (
+          <SuspenseWrapper>
+            <Cart />
+          </SuspenseWrapper>
+        ),
+      },
+      {
+        path: "/from-the-studio",
+        element: (
+          <SuspenseWrapper>
+            <FromTheStudio />
+          </SuspenseWrapper>
+        ),
+      },
+      // Old links and bookmarks land on the sections that replaced them.
+      { path: "/newsFeed", element: <Navigate to="/from-the-studio" replace /> },
+      { path: "/newsFeed/:id", element: <Navigate to="/from-the-studio" replace /> },
+      { path: "/world-project", element: <Navigate to="/shop" replace /> },
+      {
+        // Still the detail page for Portfolio items, so it stays.
         path: "/world-project/:id",
         element: (
           <SuspenseWrapper>

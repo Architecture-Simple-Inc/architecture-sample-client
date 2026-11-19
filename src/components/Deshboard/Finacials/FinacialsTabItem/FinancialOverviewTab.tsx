@@ -10,6 +10,7 @@ import {
   BarChart,
   ChevronRight,
   DollarSign,
+  ShoppingBag,
   TrendingUp,
   Users, //Archive, Loader2
   //
@@ -83,10 +84,25 @@ export default function FinancialOverviewTab() {
     clientPaid: 0,
   };
 
+  // The Shop's figures, booked from its orders and expenses. Its revenue is
+  // already inside revenue.total; its cost joins the costs below.
+  const shop = overview?.shop || {
+    orderCount: 0,
+    revenue: 0,
+    shippingRevenue: 0,
+    salesTaxCollected: 0,
+    refunds: 0,
+    cost: { goods: 0, processingFees: 0, expenses: 0, total: 0 },
+    profit: 0,
+  };
+  const shopCost = shop.cost?.total || 0;
+  const hasShop = shop.orderCount > 0 || shopCost > 0;
+
   // Reimbursables are a third cost beside labour and overhead: money laid out
   // on a client's behalf and not yet repaid. It falls back to zero on its own
   // once they settle, which is why the repayment is not counted as revenue.
-  const totalCosts = labor.total + overhead.total + reimbursable.total;
+  const totalCosts =
+    labor.total + overhead.total + reimbursable.total + shopCost;
 
   return (
     <div className="px-3 sm:px-6">
@@ -259,6 +275,28 @@ export default function FinancialOverviewTab() {
                       -{formatCurrency(revenue.totalRefunds)}
                     </span>
                   </div>
+                  {/* The Shop's income, already net of its discounts and
+                      refunds and never including sales tax. Added after the
+                      project refunds above, so Net Revenue below still adds
+                      up on its face. */}
+                  {hasShop && (
+                    <>
+                      <div className="flex justify-between text-sm text-gray-500 pl-3 border-l-2 border-gray-200">
+                        <span>Shop Revenue</span>
+                        <span className="font-medium">
+                          {formatCurrency(revenue.shopRevenue ?? shop.revenue)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm text-gray-500 pl-3 border-l-2 border-gray-200">
+                        <span>Shop Shipping</span>
+                        <span className="font-medium">
+                          {formatCurrency(
+                            revenue.shopShipping ?? shop.shippingRevenue,
+                          )}
+                        </span>
+                      </div>
+                    </>
+                  )}
                   <div className="flex justify-between text-sm font-bold pt-1 border-t border-gray-100">
                     <span>Net Revenue</span>
                     <span className="font-bold">
@@ -323,6 +361,42 @@ export default function FinancialOverviewTab() {
                         }}
                       ></div>
                     </div>
+
+                    {shopCost > 0 && (
+                      <>
+                        <details className="group">
+                          <summary className="flex justify-between text-xs cursor-pointer list-none marker:hidden">
+                            <span>Shop Cost</span>
+                            <span>{formatCurrency(shopCost)}</span>
+                          </summary>
+                          <div className="mt-1 space-y-1 pl-4">
+                            <div className="flex justify-between text-[11px] text-gray-500">
+                              <span>Cost of goods</span>
+                              <span>{formatCurrency(shop.cost.goods)}</span>
+                            </div>
+                            <div className="flex justify-between text-[11px] text-gray-500">
+                              <span>Payment processing</span>
+                              <span>{formatCurrency(shop.cost.processingFees)}</span>
+                            </div>
+                            <div className="flex justify-between text-[11px] text-gray-500">
+                              <span>Other shop expenses</span>
+                              <span>{formatCurrency(shop.cost.expenses)}</span>
+                            </div>
+                          </div>
+                        </details>
+                        <div className="w-full bg-gray-200 rounded-full h-1.5">
+                          <div
+                            className="bg-teal-500 h-1.5 rounded-full"
+                            style={{
+                              width:
+                                (totalCosts || 0) > 0
+                                  ? `${(shopCost / (totalCosts || 1)) * 100}%`
+                                  : "0%",
+                            }}
+                          ></div>
+                        </div>
+                      </>
+                    )}
 
                     {/* Shown only while the firm is actually out of pocket.
                         A reimbursable is money laid out for a client, not a
@@ -653,6 +727,61 @@ export default function FinancialOverviewTab() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-10">
+        {/* The Shop's own lines. Sales tax is held for the state: shown,
+            never counted as revenue. */}
+        {hasShop && (
+          <Card className="col-span-1 md:col-span-3 border-gray-50">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2">
+                <ShoppingBag className="h-5 w-5 text-teal-600" /> Shop
+              </CardTitle>
+              <CardDescription>
+                From Shop orders and expenses in the same period ·{" "}
+                {formatCount(shop.orderCount)} order
+                {shop.orderCount === 1 ? "" : "s"}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
+                <div>
+                  <p className="text-xs text-gray-500">Shop Revenue</p>
+                  <p className="font-semibold">{formatCurrency(shop.revenue)}</p>
+                  <p className="text-[11px] text-gray-500">
+                    after discounts &amp; refunds, excl. tax
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Shipping Revenue</p>
+                  <p className="font-semibold">
+                    {formatCurrency(shop.shippingRevenue)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Shop Cost</p>
+                  <p className="font-semibold">{formatCurrency(shopCost)}</p>
+                  <p className="text-[11px] text-gray-500">goods, fees &amp; expenses</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Shop Profit</p>
+                  <p
+                    className={`font-semibold ${shop.profit >= 0 ? "text-green-600" : "text-red-600"}`}
+                  >
+                    {formatSignedCurrency(shop.profit)}
+                  </p>
+                  <p className="text-[11px] text-gray-500">revenue + shipping − cost</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Sales Tax Collected</p>
+                  <p className="font-semibold">
+                    {formatCurrency(shop.salesTaxCollected)}
+                  </p>
+                  <p className="text-[11px] text-gray-500">liability · not revenue</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <Card className="col-span-1 md:col-span-3 border-gray-50">
           <CardHeader>
             {/* No scope picker here. It drove the same `scope`/`scopeYear` as

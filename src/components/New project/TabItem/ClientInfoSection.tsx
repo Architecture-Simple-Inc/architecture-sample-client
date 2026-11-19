@@ -157,8 +157,9 @@ export default function ClientInfoSection({
       <form onSubmit={handleSubmit} className="space-y-4 p-4">
         <Label className="font-semibold mb-6">Client Information</Label>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
+        {/* Row 1: First name | M.I. | Last name */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div className="space-y-2 md:col-span-4">
             <Label htmlFor="firstName">
               First Name <span className="text-red-500 font-semibold">*</span>
             </Label>
@@ -171,8 +172,8 @@ export default function ClientInfoSection({
             />
             <FieldError message={errors.firstName} />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="middleName">Middle Name</Label>
+          <div className="space-y-2 md:col-span-4">
+            <Label htmlFor="middleInitial">M.I.</Label>
             <Input
               id="middleInitial"
               name="middleInitial"
@@ -180,7 +181,7 @@ export default function ClientInfoSection({
               onChange={handleInputChange}
             />
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2 md:col-span-4">
             <Label htmlFor="lastName">
               Last Name <span className="text-red-500 font-semibold">*</span>
             </Label>
@@ -193,19 +194,11 @@ export default function ClientInfoSection({
             />
             <FieldError message={errors.lastName} />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="companyName">Company Name (optional)</Label>
-            <Input
-              id="companyName"
-              name="companyName"
-              value={localFormData.companyName}
-              onChange={handleInputChange}
-            />
-          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
+        {/* Row 2: Email | Phone | Company */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div className="space-y-2 md:col-span-3">
             <Label htmlFor="email">
               Email <span className="text-red-500 font-semibold">*</span>
             </Label>
@@ -219,7 +212,7 @@ export default function ClientInfoSection({
             />
             <FieldError message={errors.email} />
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2 md:col-span-3">
             <Label htmlFor="phone">
               Phone <span className="text-red-500 font-semibold">*</span>
             </Label>
@@ -233,13 +226,22 @@ export default function ClientInfoSection({
             />
             <FieldError message={errors.phone} />
           </div>
+          <div className="space-y-2 md:col-span-6">
+            <Label htmlFor="companyName">Company Name (optional)</Label>
+            <Input
+              id="companyName"
+              name="companyName"
+              value={localFormData.companyName}
+              onChange={handleInputChange}
+            />
+          </div>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="country" className="font-semibold my-7">
-            Client Contact Address
-          </Label>
-          <div className="space-y-2">
+        <Label className="font-semibold my-7">Client Contact Address</Label>
+
+        {/* Row 3: Street | Apt | City | Zip */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div className="space-y-2 md:col-span-4">
             <Label htmlFor="address">
               Street Address{" "}
               <span className="text-red-500 font-semibold">*</span>
@@ -253,41 +255,49 @@ export default function ClientInfoSection({
             />
             <FieldError message={errors.address} />
           </div>
-          {/* Country */}
-          <div className="space-y-2">
-            <Label htmlFor="country">
-              Country <span className="text-red-500 font-semibold">*</span>
+          <div className="space-y-2 md:col-span-2">
+            <Label htmlFor="aptSuiteUnit">Apt / Suite / Unit</Label>
+            <Input
+              id="aptSuiteUnit"
+              name="aptSuiteUnit"
+              value={localFormData.aptSuiteUnit}
+              onChange={handleInputChange}
+              placeholder="Optional"
+            />
+          </div>
+          <div className="space-y-2 md:col-span-4">
+            <Label htmlFor="city">
+              City <span className="text-red-500 font-semibold">*</span>
             </Label>
-            <Select
-              value={localFormData.country}
-              onValueChange={(value) => handleSelectChange("country", value)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select a country" />
-              </SelectTrigger>
-              <SelectContent className="max-h-[300px] bg-white border-gray-300">
-                <SelectGroup>
-                  <SelectLabel>Countries</SelectLabel>
-                  {countries.map((country) => (
-                    <SelectItem
-                      key={country.code}
-                      value={country.name}
-                      className="hover:bg-gray-800 hover:text-white cursor-pointer"
-                    >
-                      {country.name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            <FieldError message={errors.country} />
+            <Input
+              id="city"
+              name="city"
+              value={localFormData.city}
+              onChange={handleInputChange}
+              placeholder="Enter city"
+              required
+            />
+            <FieldError message={errors.city} />
+          </div>
+          <div className="space-y-2 md:col-span-2">
+            <Label htmlFor="zipCode">
+              Zip Code / Postal code{" "}
+              <span className="text-red-500 font-semibold">*</span>
+            </Label>
+            <Input
+              id="zipCode"
+              name="zipCode"
+              value={localFormData.zipCode}
+              onChange={handleInputChange}
+              required
+            />
+            <FieldError message={errors.zipCode} />
           </div>
         </div>
 
-        {/* Province */}
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
+        {/* Row 4: State | Country */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div className="space-y-2 md:col-span-6">
             <Label htmlFor="state">
               State / Province{" "}
               <span className="text-red-500 font-semibold">*</span>
@@ -337,47 +347,33 @@ export default function ClientInfoSection({
             )}
             <FieldError message={errors.state} />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="zipCode">
-              Zip Code / Postal code{" "}
-              <span className="text-red-500 font-semibold">*</span>
+          <div className="space-y-2 md:col-span-6">
+            <Label htmlFor="country">
+              Country <span className="text-red-500 font-semibold">*</span>
             </Label>
-            <Input
-              id="zipCode"
-              name="zipCode"
-              value={localFormData.zipCode}
-              onChange={handleInputChange}
-              required
-            />
-            <FieldError message={errors.zipCode} />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <div className="space-y-2">
-              <Label htmlFor="city">City</Label>
-              <Input
-                id="city"
-                name="city"
-                value={localFormData.city}
-                onChange={handleInputChange}
-                placeholder="Enter city"
-              />
-            </div>
-          </div>
-          <div>
-            <div className="space-y-2">
-              <Label htmlFor="aptSuiteUnit">
-                Apt / Suite / Unit (Optional)
-              </Label>
-              <Input
-                id="aptSuiteUnit"
-                name="aptSuiteUnit"
-                value={localFormData.aptSuiteUnit}
-                onChange={handleInputChange}
-              />
-            </div>
+            <Select
+              value={localFormData.country}
+              onValueChange={(value) => handleSelectChange("country", value)}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select a country" />
+              </SelectTrigger>
+              <SelectContent className="max-h-[300px] bg-white border-gray-300">
+                <SelectGroup>
+                  <SelectLabel>Countries</SelectLabel>
+                  {countries.map((country) => (
+                    <SelectItem
+                      key={country.code}
+                      value={country.name}
+                      className="hover:bg-gray-800 hover:text-white cursor-pointer"
+                    >
+                      {country.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <FieldError message={errors.country} />
           </div>
         </div>
 

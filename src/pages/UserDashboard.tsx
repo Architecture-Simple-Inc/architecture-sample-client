@@ -15,8 +15,11 @@ import { getProjectProgress } from "@/utils/projectProgress";
 const ProjectDataTable = lazyWithReload(
   () => import("@/components/Deshboard/UserDashboard/ProjectDataTable"),
 );
+const ClientShopOrdersTab = lazyWithReload(
+  () => import("@/components/Deshboard/UserDashboard/tabs/ClientShopOrdersTab"),
+);
 
-type TabType = "projects";
+type TabType = "projects" | "orders";
 
 const UserDashboard = () => {
   const [activeTab, setActiveTab] = useState<TabType>("projects");
@@ -68,7 +71,14 @@ const UserDashboard = () => {
   const isLoadingStats = isLoadingProjects || isLoadingProposals;
 
   // Everything a client needs now lives inside a project's details modal.
-  const tabs = useMemo(() => [{ id: "projects", label: "Projects" }], []);
+  // Shop orders are the one thing outside a project, so they get their own tab.
+  const tabs = useMemo(
+    () => [
+      { id: "projects", label: "Projects" },
+      { id: "orders", label: "Shop Orders" },
+    ],
+    [],
+  );
 
   // Handle tab change
   const handleTabChange = useCallback((tab: TabType) => {
@@ -81,7 +91,8 @@ const UserDashboard = () => {
     setSearchQuery(e.target.value);
   }, []);
 
-  const ActiveTabComponent = ProjectDataTable;
+  const ActiveTabComponent =
+    activeTab === "orders" ? ClientShopOrdersTab : ProjectDataTable;
 
   return (
     <div className="p-3 sm:p-6">

@@ -12,13 +12,14 @@ import AvatarMenu, {
   type AvatarMenuAction,
 } from "@/components/Common/AvatarMenu";
 // import { logout } from "@/redux/Slices/AuthSlice/authSlice";
-import { LayoutDashboard, Settings, LogOut } from "lucide-react";
+import { LayoutDashboard, Settings, LogOut, ShoppingBag } from "lucide-react";
+import { selectCartCount } from "@/redux/features/cart/cartSlice";
 
 /**
  * Top-level destinations. Every one of these is one tap away in the floating
  * menu, so "Back" has nothing useful to offer on them — it would only ever
  * bounce the visitor out of the section they just chose. Sub-pages beneath
- * them (`/world-project/:id`, `/newsFeed/:id`, …) still get the button, and so
+ * them (`/shop/:slug`, `/world-project/:id`, …) still get the button, and so
  * does the client dashboard, which is reached from the avatar menu rather than
  * the floating one.
  */
@@ -39,10 +40,10 @@ const MAIN_PAGE_BACK: Record<
 
 const MAIN_PAGES = new Set([
   "/",
-  "/world-project",
+  "/shop",
+  "/from-the-studio",
   "/portfolio",
   "/new-project",
-  "/newsFeed",
   "/about",
   "/contact",
 ]);
@@ -53,12 +54,20 @@ const Navbar: React.FC = () => {
 
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectCurrentUser);
+  const cartCount = useAppSelector(selectCartCount);
 
   // Back is for sub-pages only — see MAIN_PAGES. Trailing slashes are trimmed
   // so "/portfolio/" is recognised as the same top-level page as "/portfolio".
   const location = useLocation();
   const currentPath = location.pathname.replace(/\/+$/, "") || "/";
   const isMainPage = MAIN_PAGES.has(currentPath);
+  // The bag lives with the Shop, and follows the visitor elsewhere once it
+  // holds something so they can always get back to it.
+  const showBag =
+    cartCount > 0 ||
+    currentPath === "/shop" ||
+    currentPath.startsWith("/shop/") ||
+    currentPath === "/cart";
 
   /**
    * A main page normally offers no way back, because the floating menu already
@@ -196,6 +205,18 @@ const Navbar: React.FC = () => {
               a reason to render the block twice, and the duplicate is what gave
               auto-placement a fourth cell to reason about. */}
           <div className="flex min-w-0 flex-1 basis-0 items-center justify-end gap-3">
+            {showBag && (
+              <Link
+                to="/cart"
+                aria-label={`Shopping bag, ${cartCount} item${cartCount === 1 ? "" : "s"}`}
+                className="relative flex items-center gap-1 text-gray-800 hover:text-black"
+              >
+                {cartCount > 0 && (
+                  <span className="text-sm font-medium tabular-nums">{cartCount}</span>
+                )}
+                <ShoppingBag className="h-5 w-5" />
+              </Link>
+            )}
             {/* Notifications sit beside the avatar for signed-in clients */}
             {user && <NotificationPopover />}
             {user ? (

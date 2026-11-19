@@ -95,33 +95,10 @@ function FloatingMenu() {
               </button>
             </div>
 
-            {/* Media Section */}
-            <div className="mb-3">
-              <h3 className="text-base font-semibold mb-2 text-gray-700">
-                Media
-              </h3>
-              <div className="space-y-2">
-                <Link
-                  to="/newsFeed"
-                  onClick={handleNavigation}
-                  className="block py-1 px-4 rounded-lg text-sm hover:bg-gray-100 hover:text-black font-extralight"
-                >
-                  Newsfeed
-                </Link>
-                <Link
-                  to="/world-project"
-                  onClick={handleNavigation}
-                  className="block py-1 px-4 rounded-lg text-sm hover:bg-gray-100 hover:text-black font-extralight"
-                >
-                  World Projects
-                </Link>
-              </div>
-            </div>
-
             {/* Services Section */}
             <div className="mb-3">
               <h3 className="text-base font-semibold mb-2 text-gray-700">
-                Services
+                Architecture
               </h3>
               <div className="space-y-2">
                 <Link
@@ -129,14 +106,37 @@ function FloatingMenu() {
                   onClick={handleNavigation}
                   className="block py-1 px-4 rounded-lg text-sm hover:bg-gray-100 hover:text-black font-extralight"
                 >
-                  New Project
+                  Start a Project
                 </Link>
                 <Link
                   to="/portfolio"
                   onClick={handleNavigation}
                   className="block py-1 px-4 rounded-lg text-sm hover:bg-gray-100 hover:text-black font-extralight"
                 >
-                  Portfolio
+                  Our Projects
+                </Link>
+              </div>
+            </div>
+
+            {/* Media Section */}
+            <div className="mb-3">
+              <h3 className="text-base font-semibold mb-2 text-gray-700">
+                Explore
+              </h3>
+              <div className="space-y-2">
+                <Link
+                  to="/from-the-studio"
+                  onClick={handleNavigation}
+                  className="block py-1 px-4 rounded-lg text-sm hover:bg-gray-100 hover:text-black font-extralight"
+                >
+                  From the Studio
+                </Link>
+                <Link
+                  to="/shop"
+                  onClick={handleNavigation}
+                  className="block py-1 px-4 rounded-lg text-sm hover:bg-gray-100 hover:text-black font-extralight"
+                >
+                  Shop
                 </Link>
               </div>
             </div>
@@ -151,14 +151,14 @@ function FloatingMenu() {
                 onClick={handleNavigation}
                 className="block py-1 px-4 rounded-lg text-sm hover:bg-gray-100 hover:text-black font-extralight"
               >
-                Learn More
+                Our Story
               </Link>
               <Link
                 to="/contact"
                 onClick={handleNavigation}
                 className="block py-1 px-4 rounded-lg text-sm hover:bg-gray-100 hover:text-black font-extralight"
               >
-                Get in Touch
+                Contact
               </Link>
             </div>
 

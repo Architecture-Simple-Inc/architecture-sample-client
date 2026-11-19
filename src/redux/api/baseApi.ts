@@ -33,6 +33,9 @@ const SELF_SERVICE_WRITES = [
   /^\/auth\//,
   /^\/users\/me$/,
   /^\/contact$/,
+  // Shopping: pricing a bag, checking out, and their own orders' downloads
+  // and refund requests. A purchase, not a change to the dashboard.
+  /^\/shop\//,
   // Their own notifications — but not the project accept/reject decisions
   // those notifications can carry, which are excluded below.
   /^\/notifications\//,
@@ -95,5 +98,5 @@ export const baseApi = createApi({
   reducerPath: "baseApi", // or just "api" if you prefer
   baseQuery: baseQueryWithViewOnlyGuard,
   endpoints: () => ({}),
-  tagTypes: ["User", "Project", "Amendment", "MasterContract", "AmendmentContract", "Media", "Notification", "OverheadExpense", "Timecard", "FinancialOverview", "BillingRate", "Team", "MercuryAccount", "BankDetails", "PaymentStatus", "SiteSettings", "Attachment", "ProjectDocument", "PayrollSettings", "Refund", "Schedule", "Invoice"],
+  tagTypes: ["User", "Project", "Amendment", "MasterContract", "AmendmentContract", "Media", "Notification", "OverheadExpense", "Timecard", "FinancialOverview", "BillingRate", "Team", "MercuryAccount", "BankDetails", "PaymentStatus", "SiteSettings", "Attachment", "ProjectDocument", "PayrollSettings", "Refund", "Schedule", "Invoice", "Product", "StudioVideo", "ShopOrder", "DiscountCode"],
 });

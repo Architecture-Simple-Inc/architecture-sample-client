@@ -1,0 +1,116 @@
+import { useRef, useState } from "react";
+import { Expand, ImageIcon, Play } from "lucide-react";
+import {
+  VIDEO_CATEGORY_LABELS,
+  type StudioVideo,
+} from "@/types/catalog";
+import { formatDuration, resolvePlayback, videoThumbnail } from "@/lib/videoEmbed";
+
+/**
+ * A From the Studio video. The play button plays it inside the card; the
+ * expand button in the corner takes the player full screen.
+ */
+export default function StudioVideoCard({ video }: { video: StudioVideo }) {
+  const [playing, setPlaying] = useState(false);
+  const frame = useRef<HTMLDivElement | null>(null);
+
+  const playback = resolvePlayback(video.videoUrl);
+  const thumb = videoThumbnail(video);
+  const duration = formatDuration(video.duration);
+
+  const goFullScreen = () => {
+    setPlaying(true);
+    const el = frame.current as
+      | (HTMLDivElement & { webkitRequestFullscreen?: () => void })
+      | null;
+    // Must run inside the click itself; browsers refuse full screen otherwise.
+    if (el?.requestFullscreen) el.requestFullscreen().catch(() => {});
+    else el?.webkitRequestFullscreen?.();
+  };
+
+  return (
+    <article className="border border-gray-300 bg-white flex flex-col">
+      <div ref={frame} className="relative aspect-video bg-black overflow-hidden">
+        {playing ? (
+          playback.kind === "file" ? (
+            <video
+              src={playback.src}
+              controls
+              autoPlay
+              playsInline
+              className="h-full w-full object-contain bg-black"
+            />
+          ) : (
+            <iframe
+              src={playback.embedUrl}
+              title={video.title}
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              allowFullScreen
+              className="h-full w-full"
+            />
+          )
+        ) : (
+          <button
+            type="button"
+            onClick={() => setPlaying(true)}
+            aria-label={`Play ${video.title}`}
+            className="group absolute inset-0 cursor-pointer"
+          >
+            {thumb ? (
+              <img
+                src={thumb}
+                alt=""
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+            ) : (
+              <div className="h-full w-full flex items-center justify-center bg-gray-900">
+                <ImageIcon className="h-8 w-8 text-gray-600" />
+              </div>
+            )}
+            <span className="absolute inset-0 flex items-center justify-center">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-transform group-hover:scale-110">
+                <Play className="h-7 w-7 translate-x-0.5 fill-white" />
+              </span>
+            </span>
+            {duration && (
+              <span className="absolute bottom-2 left-2 bg-black/70 text-white text-[11px] px-1.5 py-0.5 rounded">
+                {duration}
+              </span>
+            )}
+          </button>
+        )}
+
+        <span className="pointer-events-none absolute top-2 right-2 bg-black text-white text-[11px] font-medium px-2 py-1">
+          {VIDEO_CATEGORY_LABELS[video.category]}
+        </span>
+
+        <button
+          type="button"
+          onClick={goFullScreen}
+          aria-label={`Play ${video.title} full screen`}
+          title="Full screen"
+          className="absolute bottom-2 right-2 rounded bg-black/55 p-1.5 text-white hover:bg-black/80 cursor-pointer"
+        >
+          <Expand className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="flex items-start justify-between gap-3 px-3 py-2 text-sm">
+        <h2 className="text-gray-800 line-clamp-2" title={video.title}>
+          {video.title}
+        </h2>
+        <span className="shrink-0 text-gray-600 text-xs pt-0.5">
+          Uploaded: {new Date(video.uploadDate).toLocaleDateString("en-US", {
+            month: "2-digit",
+            day: "2-digit",
+            year: "2-digit",
+          })}
+        </span>
+      </div>
+      {video.description && (
+        <p className="px-3 pb-3 -mt-1 text-xs text-gray-600 line-clamp-3">{video.description}</p>
+      )}
+    </article>
+  );
+}

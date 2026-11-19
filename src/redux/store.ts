@@ -11,6 +11,7 @@ import {
 } from "redux-persist";
 import storage from "redux-persist/lib/storage";
 import authReducer from "./features/auth/authSlice";
+import cartReducer from "./features/cart/cartSlice";
 import { baseApi } from "./api/baseApi";
 
 // Persist configs
@@ -20,16 +21,20 @@ const authPersistConfig = {
   // whitelist: ["auth"],
   whitelist: ["user", "accessToken"],
 };
+// The shopping bag survives reloads and closing the tab, for guests too.
+const cartPersistConfig = { key: "cart", storage, whitelist: ["items"] };
 // const formPersistConfig = { key: "form", storage };
 
 // Persisted reducers
 const persistedAuthReducer = persistReducer(authPersistConfig, authReducer);
+const persistedCartReducer = persistReducer(cartPersistConfig, cartReducer);
 // const persistedFormReducer = persistReducer(formPersistConfig, formReducer);
 
 // Configure store
 export const store = configureStore({
   reducer: {
     auth: persistedAuthReducer,
+    cart: persistedCartReducer,
     // form: persistedFormReducer,
     [baseApi.reducerPath]: baseApi.reducer,
   },

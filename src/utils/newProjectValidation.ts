@@ -49,6 +49,7 @@ export function validateClientInfo(data: any): ValidationErrors {
   if (isBlank(data?.address)) errors.address = "Street address is required";
   if (isBlank(data?.country)) errors.country = "Country is required";
   if (isBlank(data?.state)) errors.state = "State / province is required";
+  if (isBlank(data?.city)) errors.city = "City is required";
   if (isBlank(data?.zipCode)) errors.zipCode = "Zip / postal code is required";
 
   return errors;

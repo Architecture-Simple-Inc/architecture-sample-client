@@ -325,53 +325,75 @@ export default function ProjectDetailsSection({
           </div>
         </div>
 
-        {/* ----- Street Address ----- */}
-        <div className="mt-4">
-          <Label className="mb-2" htmlFor="projectStreetAddress">
-            Street Address <span className="text-red-500 font-semibold">*</span>
-          </Label>
-          <Input
-            id="projectStreetAddress"
-            name="projectStreetAddress"
-            value={localFormData.projectStreetAddress}
-            onChange={handleInputChange}
-            className="mt-1"
-            required
-            disabled={sameAsMailingAddress}
-          />
-          <FieldError message={errors.projectStreetAddress} />
+        {/* ----- Street | Apt | City | Zip ----- */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 mt-4">
+          <div className="md:col-span-4">
+            <Label className="mb-2" htmlFor="projectStreetAddress">
+              Street Address{" "}
+              <span className="text-red-500 font-semibold">*</span>
+            </Label>
+            <Input
+              id="projectStreetAddress"
+              name="projectStreetAddress"
+              value={localFormData.projectStreetAddress}
+              onChange={handleInputChange}
+              className="mt-1"
+              required
+              disabled={sameAsMailingAddress}
+            />
+            <FieldError message={errors.projectStreetAddress} />
+          </div>
+          <div className="md:col-span-2">
+            <Label className="mb-2" htmlFor="projectAptSuiteUnit">
+              Apt / Suite / Unit
+            </Label>
+            <Input
+              id="projectAptSuiteUnit"
+              name="projectAptSuiteUnit"
+              value={localFormData.projectAptSuiteUnit}
+              onChange={handleInputChange}
+              className="mt-1"
+              placeholder="Optional"
+              disabled={sameAsMailingAddress}
+            />
+          </div>
+          <div className="md:col-span-4">
+            <Label className="mb-2" htmlFor="projectCity">
+              City <span className="text-red-500 font-semibold">*</span>
+            </Label>
+            <Input
+              id="projectCity"
+              name="projectCity"
+              value={localFormData.projectCity}
+              onChange={handleInputChange}
+              placeholder="Enter city"
+              className="mt-1"
+              required
+              disabled={sameAsMailingAddress}
+            />
+            <FieldError message={errors.projectCity} />
+          </div>
+          <div className="md:col-span-2">
+            <Label className="mb-2" htmlFor="projectZipCode">
+              Zip Code / Postal code{" "}
+              <span className="text-red-500 font-semibold">*</span>
+            </Label>
+            <Input
+              id="projectZipCode"
+              name="projectZipCode"
+              value={localFormData.projectZipCode}
+              onChange={handleInputChange}
+              className="mt-1"
+              required
+              disabled={sameAsMailingAddress}
+            />
+            <FieldError message={errors.projectZipCode} />
+          </div>
         </div>
 
-        {/* ----- Country ----- */}
-        <div className="space-y-2">
-          <Label className="mb-2" htmlFor="projectCountry">
-            Country <span className="text-red-500 font-semibold">*</span>
-          </Label>
-          <Select
-            value={localFormData.projectCountry}
-            onValueChange={(v) => handleSelectChange("projectCountry", v)}
-            disabled={sameAsMailingAddress}
-          >
-            <SelectTrigger className="mt-1 w-full">
-              <SelectValue placeholder="Select country" />
-            </SelectTrigger>
-            <SelectContent className="max-h-[300px] bg-white border-gray-300">
-              {countries.map((c) => (
-                <SelectItem
-                  key={c.code}
-                  value={c.name}
-                  className="hover:bg-gray-800 hover:text-white cursor-pointer"
-                >
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FieldError message={errors.projectCountry} />
-        </div>
-        {/* ----- State ----- */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="mt-4">
+        {/* ----- State | Country ----- */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div className="md:col-span-6">
             <Label className="mb-2" htmlFor="projectState">
               State / Province{" "}
               <span className="text-red-500 font-semibold">*</span>
@@ -424,57 +446,33 @@ export default function ProjectDetailsSection({
             )}
             <FieldError message={errors.projectState} />
           </div>
-          <div className="mt-4">
-            <Label className="mb-2" htmlFor="projectZipCode">
-              Zip Code <span className="text-red-500 font-semibold">*</span>
+          <div className="md:col-span-6">
+            <Label className="mb-2" htmlFor="projectCountry">
+              Country <span className="text-red-500 font-semibold">*</span>
             </Label>
-            <Input
-              id="projectZipCode"
-              name="projectZipCode"
-              value={localFormData.projectZipCode}
-              onChange={handleInputChange}
-              // className="mt-1"
-              required
+            <Select
+              value={localFormData.projectCountry}
+              onValueChange={(v) => handleSelectChange("projectCountry", v)}
               disabled={sameAsMailingAddress}
-            />
-            <FieldError message={errors.projectZipCode} />
+            >
+              <SelectTrigger className="mt-1 w-full">
+                <SelectValue placeholder="Select country" />
+              </SelectTrigger>
+              <SelectContent className="max-h-[300px] bg-white border-gray-300">
+                {countries.map((c) => (
+                  <SelectItem
+                    key={c.code}
+                    value={c.name}
+                    className="hover:bg-gray-800 hover:text-white cursor-pointer"
+                  >
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldError message={errors.projectCountry} />
           </div>
         </div>
-
-        {/* ----- City ----- */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ">
-          <div className="">
-            <Label className="mb-2" htmlFor="projectCity">
-              City <span className="text-red-500 font-semibold">*</span>
-            </Label>
-            <Input
-              id="projectCity"
-              name="projectCity"
-              value={localFormData.projectCity}
-              onChange={handleInputChange}
-              placeholder="Enter city"
-              className="mt-1"
-              disabled={sameAsMailingAddress}
-            />
-            <FieldError message={errors.projectCity} />
-          </div>
-          <div className="">
-            <div>
-              <Label className="mb-2" htmlFor="projectAptSuiteUnit">
-                Apt / Suite / Unit (Optional)
-              </Label>
-              <Input
-                id="projectAptSuiteUnit"
-                name="projectAptSuiteUnit"
-                value={localFormData.projectAptSuiteUnit}
-                onChange={handleInputChange}
-                disabled={sameAsMailingAddress}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* ----- Zip Code ----- */}
       </div>
 
       {/* --------------------------------------------------- Project Specifications */}
