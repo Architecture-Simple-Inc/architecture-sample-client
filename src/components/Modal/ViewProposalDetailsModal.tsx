@@ -460,10 +460,35 @@ const ViewProposalDetailsModal = ({
               Financial Summary
             </h3>
             <div className="bg-gray-50 p-4 rounded space-y-2">
-              <div className="flex justify-between">
-                <span className="text-gray-600">Subtotal:</span>
-                <span className="font-medium">${proposal.subtotal}</span>
-              </div>
+              {Number(proposal.promotionDiscount || 0) > 0 ? (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">
+                      Original architectural services fee:
+                    </span>
+                    <span className="font-medium">
+                      ${Number(proposal.subtotal || 0).toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-violet-800">
+                    <span>
+                      {proposal.promotionLabel || "Promotional discount"}
+                      {proposal.promotionIdentifier
+                        ? ` (${proposal.promotionIdentifier})`
+                        : ""}
+                      :
+                    </span>
+                    <span className="font-medium">
+                      −${Number(proposal.promotionDiscount).toLocaleString()}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Subtotal:</span>
+                  <span className="font-medium">${proposal.subtotal}</span>
+                </div>
+              )}
               {/* No tax line. Nothing charges tax, so showing one here quoted
                   the client a total they would never be billed. Older
                   proposals still carry a stored taxAmount, so it is taken back
@@ -480,6 +505,26 @@ const ViewProposalDetailsModal = ({
               </div>
             </div>
           </section>
+
+          {/* The promotion the project was accepted under, with the exact
+              terms the client acknowledged — preserved after it ends. */}
+          {proposal.projectRequest?.promotionTermsVersion?.text && (
+            <section>
+              <h3 className="text-lg font-semibold text-gray-800 mb-3 border-b border-gray-300 pb-2">
+                Promotion Terms
+              </h3>
+              <p className="text-sm text-gray-600 mb-2">
+                {proposal.projectRequest.promotion?.name}
+                {proposal.projectRequest.promotionIdentifier
+                  ? ` · ${proposal.projectRequest.promotionIdentifier}`
+                  : ""}{" "}
+                · version {proposal.projectRequest.promotionTermsVersion.version}
+              </p>
+              <div className="max-h-56 overflow-y-auto bg-gray-50 p-4 rounded text-sm leading-6 whitespace-pre-line">
+                {proposal.projectRequest.promotionTermsVersion.text}
+              </div>
+            </section>
+          )}
 
           {/* Created By */}
           <section>

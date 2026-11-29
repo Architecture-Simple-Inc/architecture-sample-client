@@ -16,11 +16,21 @@ interface Props {
   onClear: () => void;
   /** The controls inside the filter popover. */
   children: ReactNode;
+  /** Optional live results shown under the search box (Portfolio). */
+  searchResults?: ReactNode;
+  /** Label for the filter popover. */
+  filtersTitle?: string;
 }
 
 /**
- * Search on the left, the page title centred, the filter funnel and a clear
- * button on the right — the same arrangement as the other public listings.
+ * The header shared by Portfolio, From the Studio and the Shop: the page
+ * title large on the left, search in the middle, the filter funnel and a
+ * clear button on the right, and a rule underneath.
+ *
+ * The title and the filter cells are both `flex-1 basis-0`, so they always
+ * take equal shares and the search box sits on the page's centre line — the
+ * same line as the logo above it. On a phone the title and filters share the
+ * first row and the search takes the full second row.
  */
 export default function CatalogHeader({
   title,
@@ -30,12 +40,18 @@ export default function CatalogHeader({
   activeFilterCount,
   onClear,
   children,
+  searchResults,
+  filtersTitle = "Filters",
 }: Props) {
   const canClear = activeFilterCount > 0 || search.length > 0;
 
   return (
     <div className="flex flex-wrap md:flex-nowrap items-center gap-3 md:gap-4 pb-3 border-b border-gray-300">
-      <div className="flex items-center gap-2 flex-1 min-w-0 order-2 md:order-1">
+      <h1 className="order-1 flex-1 basis-0 min-w-0 truncate text-[26px] md:text-[32px] font-bold leading-tight text-black">
+        {title}
+      </h1>
+
+      <div className="order-3 md:order-2 relative w-full md:w-[360px] lg:w-[400px] md:shrink-0">
         <div className="flex items-center gap-2 px-3 w-full border border-gray-400 rounded-lg bg-white shadow-sm">
           <Search className="text-gray-600 shrink-0" size={14} />
           <input
@@ -43,16 +59,14 @@ export default function CatalogHeader({
             placeholder={searchPlaceholder}
             value={search}
             onChange={(e) => onSearch(e.target.value)}
+            aria-label={searchPlaceholder}
             className="flex-1 min-w-0 outline-none py-2 bg-transparent text-gray-700 text-sm"
           />
         </div>
+        {searchResults}
       </div>
 
-      <h1 className="text-xl w-full md:w-1/3 md:shrink-0 flex justify-center text-center order-1 md:order-2">
-        {title}
-      </h1>
-
-      <div className="flex justify-end items-center gap-2 w-auto md:w-1/3 md:flex-1 order-3">
+      <div className="order-2 md:order-3 flex flex-1 basis-0 min-w-0 justify-end items-center gap-2">
         <Popover>
           <PopoverTrigger asChild>
             <button
@@ -73,7 +87,7 @@ export default function CatalogHeader({
             align="end"
             className="w-72 max-w-[calc(100vw-2rem)] bg-white border border-gray-300 p-4 space-y-3"
           >
-            <h3 className="text-sm font-semibold">Filters</h3>
+            <h3 className="text-sm font-semibold">{filtersTitle}</h3>
             {children}
           </PopoverContent>
         </Popover>

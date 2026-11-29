@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { Expand, ImageIcon, Play } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Expand, ImageIcon, Play, Shrink } from "lucide-react";
 import {
   VIDEO_CATEGORY_LABELS,
   type StudioVideo,
@@ -8,17 +8,42 @@ import { formatDuration, resolvePlayback, videoThumbnail } from "@/lib/videoEmbe
 
 /**
  * A From the Studio video. The play button plays it inside the card; the
- * expand button in the corner takes the player full screen.
+ * button in the corner takes the player full screen, and the same button
+ * brings it back to the page.
  */
 export default function StudioVideoCard({ video }: { video: StudioVideo }) {
   const [playing, setPlaying] = useState(false);
   const frame = useRef<HTMLDivElement | null>(null);
+  const [isFullScreen, setIsFullScreen] = useState(false);
+
+  // Follow the browser's own state, so Esc, the video's native button or any
+  // other way out of full screen leaves the corner button showing the right
+  // action.
+  useEffect(() => {
+    const sync = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element };
+      const current = document.fullscreenElement ?? doc.webkitFullscreenElement;
+      setIsFullScreen(!!current && current === frame.current);
+    };
+    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("webkitfullscreenchange", sync);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      document.removeEventListener("webkitfullscreenchange", sync);
+    };
+  }, []);
 
   const playback = resolvePlayback(video.videoUrl);
   const thumb = videoThumbnail(video);
   const duration = formatDuration(video.duration);
 
-  const goFullScreen = () => {
+  const toggleFullScreen = () => {
+    if (isFullScreen) {
+      const doc = document as Document & { webkitExitFullscreen?: () => void };
+      if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      else doc.webkitExitFullscreen?.();
+      return;
+    }
     setPlaying(true);
     const el = frame.current as
       | (HTMLDivElement & { webkitRequestFullscreen?: () => void })
@@ -29,7 +54,7 @@ export default function StudioVideoCard({ video }: { video: StudioVideo }) {
   };
 
   return (
-    <article className="border border-gray-300 bg-white flex flex-col">
+    <article className="rounded-xl border border-gray-300 bg-white flex flex-col overflow-hidden">
       <div ref={frame} className="relative aspect-video bg-black overflow-hidden">
         {playing ? (
           playback.kind === "file" ? (
@@ -81,18 +106,26 @@ export default function StudioVideoCard({ video }: { video: StudioVideo }) {
           </button>
         )}
 
-        <span className="pointer-events-none absolute top-2 right-2 bg-black text-white text-[11px] font-medium px-2 py-1">
+        <span className="pointer-events-none absolute top-2 right-2 rounded-md bg-black text-white text-[11px] font-medium px-2 py-1">
           {VIDEO_CATEGORY_LABELS[video.category]}
         </span>
 
         <button
           type="button"
-          onClick={goFullScreen}
-          aria-label={`Play ${video.title} full screen`}
-          title="Full screen"
-          className="absolute bottom-2 right-2 rounded bg-black/55 p-1.5 text-white hover:bg-black/80 cursor-pointer"
+          onClick={toggleFullScreen}
+          aria-label={
+            isFullScreen
+              ? "Exit full screen"
+              : `Play ${video.title} full screen`
+          }
+          title={isFullScreen ? "Exit full screen" : "Full screen"}
+          className="absolute bottom-2 right-2 z-10 rounded bg-black/55 p-1.5 text-white hover:bg-black/80 cursor-pointer"
         >
-          <Expand className="h-4 w-4" />
+          {isFullScreen ? (
+            <Shrink className="h-4 w-4" />
+          ) : (
+            <Expand className="h-4 w-4" />
+          )}
         </button>
       </div>
 

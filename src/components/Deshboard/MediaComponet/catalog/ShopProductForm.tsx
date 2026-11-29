@@ -260,6 +260,11 @@ export default function ShopProductForm({ product, onDone }: Props) {
     return null;
   };
 
+  // Mirrors the server's rule: plans always carry the plan license,
+  // merchandise never does, other digital items follow the checkbox.
+  const licenseOn =
+    itemType === "PLANS" || (itemType !== "MERCHANDISE" && requiresLicense);
+
   const payload = (): ProductInput => ({
     title: title.trim(),
     description: description.trim(),
@@ -267,8 +272,8 @@ export default function ShopProductForm({ product, onDone }: Props) {
     fulfillment,
     price: Math.round(Number(price) * 100) / 100,
     unitCost: unitCost ? Math.round(Number(unitCost) * 100) / 100 : 0,
-    requiresLicense,
-    licenseText: requiresLicense ? licenseText.trim() || null : null,
+    requiresLicense: licenseOn,
+    licenseText: licenseOn ? licenseText.trim() || null : null,
     isFeatured,
     ...(isPhysical
       ? {
@@ -572,17 +577,21 @@ export default function ShopProductForm({ product, onDone }: Props) {
         </div>
       )}
 
-      {/* Plans: license acknowledgment */}
-      {itemType && (
+      {/* Plans: license acknowledgment (never for merchandise) */}
+      {itemType && itemType !== "MERCHANDISE" && (
         <div className="rounded-lg border border-gray-200 bg-white/60 p-3 space-y-2">
           <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
             <Checkbox
-              checked={requiresLicense}
+              checked={licenseOn}
+              disabled={itemType === "PLANS"}
               onCheckedChange={(c) => setRequiresLicense(Boolean(c))}
             />
             Buyer must accept the single-construction-use license before purchase
+            {itemType === "PLANS" && (
+              <span className="text-xs text-gray-500">(always, for plans)</span>
+            )}
           </label>
-          {requiresLicense && (
+          {licenseOn && (
             <Textarea
               placeholder="Leave blank to use the standard plan license from the Shop Policy."
               value={licenseText}

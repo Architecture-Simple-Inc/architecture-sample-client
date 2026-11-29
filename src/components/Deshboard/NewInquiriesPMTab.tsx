@@ -1,4 +1,5 @@
 import { useGetAllNewInquiriesQuery, NewInquiry } from "@/redux/api/newInquiryApi";
+import PromotionBadge from "@/components/promotions/PromotionBadge";
 import { toExternalUrl } from "@/utils/externalUrl";
 import { useSendMeetingLinkMutation } from "@/redux/api/meetingApi";
 import {
@@ -197,7 +198,10 @@ const NewInquiriesPMTab = () => {
                                             )}
                                         </td>
                                         <td className="px-6 py-4">
-                                            <div className="font-medium text-gray-800">{inquiry.projectName}</div>
+                                            <div className="font-medium text-gray-800 flex flex-wrap items-center gap-1.5">
+                                                {inquiry.projectName}
+                                                <PromotionBadge project={inquiry} />
+                                            </div>
                                             <div className="text-[10px] text-gray-400 uppercase tracking-tighter mt-0.5 font-mono">
                                                 ID: {inquiry.id.split('-')[0]}
                                             </div>

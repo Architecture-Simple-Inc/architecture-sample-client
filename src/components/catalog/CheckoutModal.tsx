@@ -34,12 +34,12 @@ interface Props {
 export default function CheckoutModal({ checkout, email, onClose, onPaid }: Props) {
   return (
     <Dialog open={Boolean(checkout)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg max-h-[92vh] overflow-y-auto bg-white p-0 rounded-none">
+      <DialogContent className="max-w-lg max-h-[92vh] overflow-y-auto bg-white p-0 rounded-xl">
         <DialogHeader className="px-6 pt-6 pb-3 border-b border-gray-200">
-          <DialogTitle className="font-mono text-sm uppercase tracking-wide">
+          <DialogTitle className="text-lg font-semibold">
             Payment
           </DialogTitle>
-          <DialogDescription className="font-mono text-[11px] uppercase text-gray-500">
+          <DialogDescription className="text-sm text-gray-500">
             Order {checkout?.orderNumber}
           </DialogDescription>
         </DialogHeader>
@@ -54,7 +54,7 @@ export default function CheckoutModal({ checkout, email, onClose, onPaid }: Prop
                   clientSecret: checkout.clientSecret,
                   appearance: {
                     theme: "stripe",
-                    variables: { borderRadius: "0px", colorPrimary: "#111111" },
+                    variables: { borderRadius: "6px", colorPrimary: "#111111" },
                   },
                 }}
               >
@@ -81,7 +81,7 @@ function Totals({ checkout }: { checkout: CheckoutResult }) {
     </div>
   );
   return (
-    <div className="font-mono text-[11px] uppercase text-gray-700 space-y-1.5">
+    <div className="text-sm text-gray-700 space-y-1.5">
       {checkout.lines.map((l) => (
         <div key={`${l.productId}:${l.variantId}`} className="flex justify-between gap-3">
           <span className="truncate">
@@ -89,14 +89,27 @@ function Totals({ checkout }: { checkout: CheckoutResult }) {
             {l.size ? ` · ${l.size}` : ""}
             {l.color ? ` · ${l.color}` : ""} × {l.quantity}
           </span>
-          <span className="tabular-nums shrink-0">{formatUsd(l.lineTotal)}</span>
+          <span className="tabular-nums shrink-0">
+            {l.promotion && l.regularUnitPrice > l.unitPrice && (
+              <span className="line-through text-gray-400 mr-1.5">
+                {formatUsd(l.regularUnitPrice * l.quantity)}
+              </span>
+            )}
+            {formatUsd(l.lineTotal)}
+          </span>
         </div>
       ))}
       <div className="border-t border-gray-200 pt-2 space-y-1.5">
         {row("Subtotal", formatUsd(checkout.subtotal))}
         {checkout.discount > 0 &&
           row(`Discount (${checkout.discountCode})`, `−${formatUsd(checkout.discount)}`)}
-        {checkout.hasPhysical && row("Shipping", formatUsd(checkout.shipping))}
+        {checkout.promotionDiscount > 0 && (
+          <div className="text-violet-700 normal-case">
+            Includes {formatUsd(checkout.promotionDiscount)} promotional savings.
+          </div>
+        )}
+        {checkout.hasPhysical &&
+          row("Shipping", checkout.shipping > 0 ? formatUsd(checkout.shipping) : "Free")}
         {row("Taxes", formatUsd(checkout.tax))}
         {row("Total", formatUsd(checkout.total), true)}
       </div>
@@ -155,7 +168,7 @@ function PayForm({
       <button
         type="submit"
         disabled={!stripe || paying}
-        className="w-full h-11 bg-gray-800 hover:bg-black text-white font-mono text-xs uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+        className="w-full h-11 rounded-lg bg-gray-800 hover:bg-black text-white text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
       >
         {paying ? (
           <>
@@ -167,7 +180,7 @@ function PayForm({
           </>
         )}
       </button>
-      <p className="font-mono text-[10px] uppercase text-gray-500 text-center">
+      <p className="text-xs text-gray-500 text-center">
         Secure payment by Stripe. Card details never reach our servers.
       </p>
     </form>

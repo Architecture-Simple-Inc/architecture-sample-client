@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import PromoPrice from "@/components/catalog/PromoPrice";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, FileText, ImageIcon, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -112,23 +113,19 @@ export default function ShopProduct() {
 
   return (
     <div className="w-full max-w-6xl mx-auto mt-2 px-4 md:px-0 pb-24 relative">
-      {/* Header: title · Shop · type, as in the mock-up */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 pb-3 border-b border-gray-300">
-        <div className="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            onClick={() => navigate("/shop")}
-            aria-label="Back to the Shop"
-            className="shrink-0 -ml-1 p-1 rounded hover:bg-gray-100 cursor-pointer"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <h1 className="text-base md:text-lg truncate">{product.title}</h1>
-        </div>
-        <Link to="/shop" className="text-xl text-center hover:underline">
-          Shop
+      {/* Header: back to the Shop on the left, the item type on the right —
+          the same rule and scale as the Shop's own header. */}
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-gray-300">
+        <Link
+          to="/shop"
+          className="group inline-flex items-center gap-1.5 min-w-0 text-[22px] md:text-[32px] leading-tight text-black"
+        >
+          <ChevronLeft className="h-5 w-5 md:h-6 md:w-6 shrink-0 transition-transform group-hover:-translate-x-0.5" />
+          <span className="truncate">
+            Back to the <span className="font-bold">Shop</span>
+          </span>
         </Link>
-        <span className="text-sm md:text-base text-right text-gray-700">
+        <span className="shrink-0 text-sm md:text-base text-gray-700">
           {ITEM_TYPE_LABELS[product.itemType]}
         </span>
       </div>
@@ -146,7 +143,7 @@ export default function ShopProduct() {
             >
               <ChevronLeft className="h-6 w-6" />
             </button>
-            <div className="w-full max-w-[380px] aspect-square border border-gray-300 bg-white overflow-hidden">
+            <div className="w-full max-w-[380px] aspect-square rounded-xl border border-gray-300 bg-white overflow-hidden">
               {images[slide] ? (
                 <img
                   src={images[slide].url}
@@ -189,6 +186,9 @@ export default function ShopProduct() {
         {/* Details */}
         <div className="flex flex-col gap-5 max-w-md">
           <div>
+            <h1 className="text-2xl font-bold text-black mb-3 break-words">
+              {product.title}
+            </h1>
             <h2 className="text-sm font-semibold text-gray-800 mb-1">Description:</h2>
             <p className="text-sm text-gray-700 whitespace-pre-line break-words">
               {product.description}
@@ -264,7 +264,7 @@ export default function ShopProduct() {
 
           {/* Quantity */}
           <div className="flex justify-center">
-            <div className="inline-flex items-stretch border border-gray-500">
+            <div className="inline-flex items-stretch rounded-lg border border-gray-500 overflow-hidden">
               <button
                 type="button"
                 aria-label="Decrease quantity"
@@ -289,31 +289,75 @@ export default function ShopProduct() {
             </div>
           </div>
 
-          <p className="text-center text-lg">USD {formatUsd(product.price)}</p>
+          {product.promotion ? (
+            <div className="text-center space-y-1">
+              <p className="text-[11px] uppercase tracking-wider text-gray-500">
+                {product.promotion.title} · {product.promotion.summary}
+              </p>
+              <PromoPrice
+                price={product.price}
+                promotionalPrice={product.promotion.promotionalPrice}
+                className="text-lg"
+              />
+              {product.promotion.limitedQuantity && (
+                <p className="text-xs text-gray-500">
+                  Limited number available at this price.
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="text-center text-lg">USD {formatUsd(product.price)}</p>
+          )}
 
           <button
             type="button"
             onClick={handleAdd}
             disabled={soldOut}
-            className="w-full border border-black py-3 text-base hover:bg-black hover:text-white transition-colors disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-current disabled:cursor-not-allowed cursor-pointer"
+            className="w-full rounded-lg border border-black py-3 text-base hover:bg-black hover:text-white transition-colors disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-current disabled:cursor-not-allowed cursor-pointer"
           >
             {soldOut ? "Sold Out" : "Add To Bag"}
           </button>
 
-          {product.requiresLicense && (
+          {/* Policy note by item type: plans carry the construction license;
+              merchandise is under the shipping, return and exchange policy. */}
+          {product.itemType === "MERCHANDISE" ? (
             <p className="text-xs text-gray-500 text-center">
-              Plans are sold under a single-construction-use license, which
-              you'll review and accept at checkout. See the{" "}
-              <Link to="/media-copyright" className="underline">
+              Merchandise is subject to our shipping, return, and exchange
+              policies, which you can review and accept in our{" "}
+              <Link to="/media-copyright#delivery-returns" className="underline">
                 Shop Policy
               </Link>
               .
             </p>
+          ) : (
+            (product.itemType === "PLANS" || product.requiresLicense) && (
+              <p className="text-xs text-gray-500 text-center">
+                Plans are sold under a single-construction-use license, which
+                you'll review and accept at checkout. See the{" "}
+                <Link to="/media-copyright#plan-license" className="underline">
+                  Shop Policy
+                </Link>
+                .
+              </p>
+            )
           )}
-          {isPhysical && (
-            <p className="text-xs text-gray-500 text-center">
-              Standard shipping $17.00 per order.
-            </p>
+          {product.promotion && (
+            <details className="text-xs text-gray-600 border-t border-gray-200 pt-3">
+              <summary className="cursor-pointer text-center">
+                Promotion terms
+              </summary>
+              <div className="mt-2 whitespace-pre-line leading-5">
+                {product.promotion.termsText}
+              </div>
+              <p className="mt-2">
+                {product.promotion.allowCodeStacking
+                  ? "Discount codes can be combined with this offer."
+                  : "Discount codes can't be combined with this offer."}{" "}
+                <Link to={product.promotion.detailsUrl} className="underline">
+                  View Offer Details
+                </Link>
+              </p>
+            </details>
           )}
         </div>
       </div>

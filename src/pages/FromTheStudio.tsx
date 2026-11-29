@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
-import CatalogHeader, { FilterSelect } from "@/components/catalog/CatalogHeader";
+import CatalogHeader, {
+  FilterSelect,
+} from "@/components/catalog/CatalogHeader";
 import StudioVideoCard from "@/components/catalog/StudioVideoCard";
 import { useGetStudioVideosQuery } from "@/redux/api/catalogApi";
 import type { StudioVideoCategory, VideoSort } from "@/types/catalog";
@@ -13,13 +15,13 @@ const TYPE_OPTIONS: { value: StudioVideoCategory | ""; label: string }[] = [
 
 // "order" is the studio's own running order, set in the Catalog.
 const DATE_OPTIONS: { value: VideoSort; label: string }[] = [
-  { value: "order", label: "Studio's order" },
+  { value: "order", label: "Studio's Order" },
   { value: "newest", label: "Newest to Oldest" },
   { value: "oldest", label: "Oldest to Newest" },
 ];
 
 const NAME_OPTIONS: { value: VideoSort; label: string }[] = [
-  { value: "order", label: "Studio's order" },
+  { value: "order", label: "Studio's Order" },
   { value: "name-asc", label: "A–Z" },
   { value: "name-desc", label: "Z–A" },
 ];
@@ -58,7 +60,12 @@ export default function FromTheStudio() {
           setSort("order");
         }}
       >
-        <FilterSelect label="Video Type" value={category} onChange={setCategory} options={TYPE_OPTIONS} />
+        <FilterSelect
+          label="Video Type"
+          value={category}
+          onChange={setCategory}
+          options={TYPE_OPTIONS}
+        />
         {/* Date and name are one sort between them; picking one resets the other. */}
         <FilterSelect
           label="Upload Date"
@@ -84,7 +91,9 @@ export default function FromTheStudio() {
         </p>
       ) : videos.length === 0 ? (
         <p className="text-center text-sm text-gray-500 py-24">
-          {search || category ? "No videos match your search." : "New videos are coming soon."}
+          {search || category
+            ? "No videos match your search."
+            : "New videos are coming soon."}
         </p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-6">

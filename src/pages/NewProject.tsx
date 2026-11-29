@@ -6,6 +6,9 @@ import ProjectDetailsSection from "@/components/New project/TabItem/ProjectDetai
 import ReviewConfirmSection from "@/components/New project/TabItem/ReviewConfirmSection";
 import ScheduleAppointmentSection from "@/components/New project/TabItem/ScheduleAppointmentSection";
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useGetOfferDetailsQuery } from "@/redux/api/promotionApi";
+import NewProjectPromotionBanner from "@/components/promotions/NewProjectPromotionBanner";
 import { useAppSelector } from "@/hooks/useRedux";
 import { selectCurrentUser } from "@/redux/features/auth/authSlice";
 
@@ -18,6 +21,18 @@ const sections = [
 ];
 
 function NewProject() {
+  // Arriving through a promotion: /new-project?promo=FOUNDING20. The offer is
+  // re-read from the server, so a closed or unknown code is shown as such
+  // rather than trusted.
+  const [searchParams] = useSearchParams();
+  const promoCode = searchParams.get("promo")?.trim().toUpperCase() || "";
+  const {
+    data: promoOffer,
+    isError: promoNotFound,
+    refetch: refetchPromoOffer,
+  } = useGetOfferDetailsQuery(promoCode, { skip: !promoCode });
+  const openPromotion =
+    promoOffer?.isOpen && promoOffer.type === "ARCHITECTURAL" ? promoOffer : null;
   const [activeSection, setActiveSection] = useState(0);
   const [formData, setFormData] = useState({
     // Client Information
@@ -232,6 +247,15 @@ function NewProject() {
               />
             ) : (
               <div className="relative">
+                {promoCode && (
+                  <div className="max-w-4xl mx-auto pt-6">
+                    <NewProjectPromotionBanner
+                      code={promoCode}
+                      offer={promoOffer}
+                      notFound={promoNotFound}
+                    />
+                  </div>
+                )}
                 {/* Section content */}
                 <div className="space-y-8">
                   {activeSection === 0 && (
@@ -269,6 +293,8 @@ function NewProject() {
                     <ReviewConfirmSection
                       formData={formData}
                       updateFormData={updateFormData}
+                      promotion={openPromotion}
+                      onPromotionRejected={refetchPromoOffer}
                       onPaymentSuccess={(anon?: boolean) => {
                         setSubmittedAnonymously(Boolean(anon));
                         setPaymentSuccessful(true);

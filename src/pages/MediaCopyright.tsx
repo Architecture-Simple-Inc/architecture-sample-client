@@ -80,7 +80,10 @@ export default function MediaCopyright() {
               canceled items.
             </p>
 
-            <h3 className="text-sm font-semibold mb-3">
+            <h3
+              id="plan-license"
+              className="text-sm font-semibold mb-3 scroll-mt-24"
+            >
               Architectural Plans - Single-Use Construction License
             </h3>
 
@@ -153,7 +156,7 @@ export default function MediaCopyright() {
           </section>
 
           {/* 3. Delivery, Returns & Refunds */}
-          <section className="mb-8">
+          <section id="delivery-returns" className="mb-8 scroll-mt-24">
             <h2 className="text-md font-medium mb-4">
               3. Delivery, Returns &amp; Refunds
             </h2>

@@ -1,5 +1,7 @@
 // import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import PromotionTermsAcknowledgement from "@/components/promotions/PromotionTermsAcknowledgement";
+import type { PublicOfferDetails } from "@/types/promotion";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -73,7 +75,22 @@ export default function ReviewConfirmSection({
   updateFormData,
   onPaymentSuccess,
   goToPreviousSection,
-}: any) {
+  promotion = null,
+  onPromotionRejected,
+}: any & {
+  promotion?: PublicOfferDetails | null;
+  onPromotionRejected?: () => void;
+}) {
+  // Submitting under a promotion needs its terms acknowledged. If the server
+  // refuses the claim (closed meanwhile, or the terms changed), the visitor
+  // can re-read the terms or send the project without the promotion.
+  const [promoTermsAccepted, setPromoTermsAccepted] = useState(false);
+  const [withoutPromotion, setWithoutPromotion] = useState(false);
+  const [promotionError, setPromotionError] = useState<string | null>(null);
+  const activePromotion: PublicOfferDetails | null = withoutPromotion
+    ? null
+    : promotion;
+
   // A signed-in client's project links straight to their account; a visitor
   // with no account submits through the public endpoints and the studio
   // accepts/declines the resulting inquiry.
@@ -181,11 +198,23 @@ export default function ReviewConfirmSection({
       return;
     }
 
+    if (activePromotion && !promoTermsAccepted) {
+      toast.error("Please read and accept the promotion terms.");
+      return;
+    }
+
     try {
       const basePayload = buildProjectPayload(formData);
       const payload = {
         ...basePayload,
         paymentIntentId: paymentIntentId,
+        ...(activePromotion
+          ? {
+              promotionCode: activePromotion.code,
+              promotionTermsVersion: activePromotion.termsVersion ?? undefined,
+              promotionTermsAccepted: promoTermsAccepted,
+            }
+          : {}),
       };
 
       if (isAnonymous) {
@@ -199,8 +228,17 @@ export default function ReviewConfirmSection({
         onPaymentSuccess(isAnonymous);
       }
     } catch (err: any) {
-      setError(err?.data?.message || "Failed to submit project request");
-      toast.error(err?.data?.message || "Failed to submit project request");
+      const message: string =
+        err?.data?.message || "Failed to submit project request";
+      if (activePromotion && /promotion/i.test(message)) {
+        // The fee is already paid, so offer a way forward rather than a
+        // dead end: re-read the (new) terms, or submit without the offer.
+        setPromotionError(message);
+        setPromoTermsAccepted(false);
+        onPromotionRejected?.();
+      }
+      setError(message);
+      toast.error(message);
       console.error(err);
     }
   };
@@ -499,6 +537,34 @@ export default function ReviewConfirmSection({
             )}
           </div>
         </div>
+
+        {activePromotion && (
+          <div className="mt-8">
+            <PromotionTermsAcknowledgement
+              offer={activePromotion}
+              accepted={promoTermsAccepted}
+              onChange={setPromoTermsAccepted}
+            />
+          </div>
+        )}
+
+        {promotionError && (
+          <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 space-y-2">
+            <p>{promotionError}</p>
+            {!withoutPromotion && (
+              <button
+                type="button"
+                onClick={() => {
+                  setWithoutPromotion(true);
+                  setPromotionError(null);
+                }}
+                className="underline underline-offset-2 cursor-pointer"
+              >
+                Submit my project without the promotion
+              </button>
+            )}
+          </div>
+        )}
 
         {missingFields.length > 0 && (
           <div className="mt-8 rounded-lg border border-red-200 bg-red-50 p-4">

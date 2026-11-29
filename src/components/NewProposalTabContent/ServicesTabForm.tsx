@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import Cookies from "js-cookie";
 import { toast } from "sonner";
+import ProposalPromotionDiscount from "@/components/promotions/ProposalPromotionDiscount";
 
 interface Credit {
   id: string;
@@ -124,6 +125,14 @@ export default function ServicesTabForm({
     skip: !id,
   });
   const fetchedServices: ProposalService[] = proposalData?.data?.services || [];
+  // The fee the server works from: the services as saved, not as typed.
+  const savedServicesFee = fetchedServices.reduce(
+    (sum, s: any) => sum + Number(s.amount || 0),
+    0,
+  );
+  const promotionDiscount = Number(
+    (proposalData?.data as any)?.promotionDiscount || 0,
+  );
 
   const normalize = (value: string) => value.trim().toLowerCase();
 
@@ -716,12 +725,25 @@ export default function ServicesTabForm({
               )}
             </div> */}
 
+            {/* Promotional discount, when the project came in through one */}
+            {proposalData?.data && (
+              <ProposalPromotionDiscount
+                proposal={proposalData.data}
+                servicesFee={savedServicesFee}
+              />
+            )}
+
             {/* Final Cost */}
             <div className="border-t border-gray-300 pt-4 mb-4">
               <p className="text-sm text-gray-500 mb-1">Final Cost </p>
               <p className="text-xl font-medium text-green-600">
-                ${finalCost.toLocaleString()}
+                ${Math.max(0, finalCost - promotionDiscount).toLocaleString()}
               </p>
+              {promotionDiscount > 0 && (
+                <p className="text-xs text-violet-700">
+                  After ${promotionDiscount.toLocaleString()} promotional discount
+                </p>
+              )}
               {credits.length > 0 ? (
                 <p className="text-xs text-gray-500">
                   After ${calculateTotalCredits().toLocaleString()} in credits

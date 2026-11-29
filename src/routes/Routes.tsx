@@ -35,6 +35,9 @@ const ProfileSettings = lazyWithReload(() =>
   })),
 );
 const Media = lazyWithReload(() => import("@/pages/Dashboard/Media"));
+const Promotions = lazyWithReload(() => import("@/pages/Dashboard/Promotions"));
+const PromotionEditor = lazyWithReload(() => import("@/pages/Dashboard/PromotionEditor"));
+const OfferDetails = lazyWithReload(() => import("@/pages/OfferDetails"));
 const Financials = lazyWithReload(() => import("@/pages/Dashboard/Financials"));
 const ForgotPassword = lazyWithReload(() => import("@/pages/ForgotPassword"));
 const ResetPassword = lazyWithReload(() => import("@/pages/ResetPassword"));
@@ -140,6 +143,14 @@ const routes = createBrowserRouter([
         element: (
           <SuspenseWrapper>
             <WorldProjectDetails />
+          </SuspenseWrapper>
+        ),
+      },
+      {
+        path: "/offers/:code",
+        element: (
+          <SuspenseWrapper>
+            <OfferDetails />
           </SuspenseWrapper>
         ),
       },
@@ -335,6 +346,22 @@ const routes = createBrowserRouter([
         element: (
           <SuspenseWrapper>
             <Media />
+          </SuspenseWrapper>
+        ),
+      },
+      {
+        path: "media/promotions",
+        element: (
+          <SuspenseWrapper>
+            <Promotions />
+          </SuspenseWrapper>
+        ),
+      },
+      {
+        path: "media/promotions/:id",
+        element: (
+          <SuspenseWrapper>
+            <PromotionEditor />
           </SuspenseWrapper>
         ),
       },

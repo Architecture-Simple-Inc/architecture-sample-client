@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
+import PromoPrice from "@/components/catalog/PromoPrice";
+import PlanInfoBubble from "@/components/catalog/PlanInfoBubble";
 import { Link } from "react-router-dom";
 import { ImageIcon } from "lucide-react";
 import CatalogHeader, { FilterSelect } from "@/components/catalog/CatalogHeader";
 import { useGetShopProductsQuery } from "@/redux/api/catalogApi";
 import { ITEM_TYPE_LABELS, type ShopItemType } from "@/types/catalog";
-import { formatUsd } from "@/lib/catalogUpload";
 
 type SortOption = "order" | "name-asc" | "name-desc";
 
@@ -73,34 +74,47 @@ export default function Shop() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-12 pt-10">
           {products.map((p) => (
-            <Link
-              key={p.id}
-              to={`/shop/${p.slug}`}
-              className="group flex flex-col items-center text-center"
-            >
+            <div key={p.id} className="flex flex-col items-center text-center">
               <span className="text-sm text-gray-600 mb-2">{ITEM_TYPE_LABELS[p.itemType]}</span>
-              <div className="relative w-full max-w-[280px] aspect-square border border-gray-300 bg-white overflow-hidden">
-                {p.images[0] ? (
-                  <img
-                    src={p.images[0].url}
-                    alt={p.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
-                ) : (
-                  <div className="h-full w-full flex items-center justify-center">
-                    <ImageIcon className="h-8 w-8 text-gray-300" />
+              {/* The card is one rounded box: the image, and under it the
+                  title and price in a box that reads as the button. The info
+                  bubble sits beside the link, not inside it. */}
+              <div className="relative w-full max-w-[280px]">
+                <Link
+                  to={`/shop/${p.slug}`}
+                  className="group block rounded-xl border border-gray-300 bg-white overflow-hidden shadow-sm hover:shadow-md transition-shadow"
+                >
+                  <div className="relative aspect-square bg-white overflow-hidden">
+                    {p.images[0] ? (
+                      <img
+                        src={p.images[0].url}
+                        alt={p.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <div className="h-full w-full flex items-center justify-center">
+                        <ImageIcon className="h-8 w-8 text-gray-300" />
+                      </div>
+                    )}
+                    {!p.inStock && (
+                      <span className="absolute top-2 left-2 rounded-md bg-black text-white text-[10px] font-semibold uppercase tracking-wide px-2 py-1">
+                        Sold out
+                      </span>
+                    )}
                   </div>
-                )}
-                {!p.inStock && (
-                  <span className="absolute top-2 left-2 bg-black text-white text-[10px] font-semibold uppercase tracking-wide px-2 py-1">
-                    Sold out
-                  </span>
-                )}
+                  <div className="border-t border-gray-300 px-3 py-2.5 transition-colors group-hover:bg-gray-50">
+                    <span className="block text-sm text-gray-800">{p.title}</span>
+                    <PromoPrice
+                      price={p.price}
+                      promotionalPrice={p.promotion?.promotionalPrice}
+                      className="text-sm text-gray-600"
+                    />
+                  </div>
+                </Link>
+                {p.itemType === "PLANS" && <PlanInfoBubble id={p.id} />}
               </div>
-              <span className="mt-2 text-sm text-gray-800 group-hover:underline">{p.title}</span>
-              <span className="text-sm text-gray-600">USD {formatUsd(p.price)}</span>
-            </Link>
+            </div>
           ))}
         </div>
       )}

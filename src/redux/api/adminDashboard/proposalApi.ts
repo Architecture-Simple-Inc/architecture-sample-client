@@ -47,6 +47,10 @@ export interface ProjectRequest {
         | "CONVERTED"
         | null;
     inquiryDecidedAt?: string | null;
+    // Set when the project came in through an architectural promotion.
+    promotionStatus?: "PENDING_REVIEW" | "ACCEPTED" | "DECLINED" | null;
+    promotionIdentifier?: string | null;
+    promotion?: { code: string; name: string } | null;
     claimInviteSentAt?: string | null;
     claimInviteCount?: number;
     consultationRefund?: {

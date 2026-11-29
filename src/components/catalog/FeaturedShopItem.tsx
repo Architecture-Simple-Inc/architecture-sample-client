@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useGetShopProductsQuery } from "@/redux/api/catalogApi";
-import { formatUsd } from "@/lib/catalogUpload";
+import PromoPrice from "@/components/catalog/PromoPrice";
 
 /**
  * Shop items marked "Feature on home page", shown as a small card over the
@@ -36,7 +36,11 @@ export default function FeaturedShopItem() {
         <div>
           <p className="text-[10px] uppercase tracking-wider text-gray-500">From the Shop</p>
           <p className="text-sm text-gray-900 line-clamp-2">{item.title}</p>
-          <p className="text-xs text-gray-600">USD {formatUsd(item.price)}</p>
+          <PromoPrice
+            price={item.price}
+            promotionalPrice={item.promotion?.promotionalPrice}
+            className="text-xs text-gray-600"
+          />
         </div>
         <button
           type="button"

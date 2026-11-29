@@ -53,6 +53,9 @@ export interface CheckEmailExistsResponse {
 
 export interface NewInquiry {
     id: string;
+    promotionStatus?: "PENDING_REVIEW" | "ACCEPTED" | "DECLINED" | null;
+    promotionIdentifier?: string | null;
+    promotion?: { code: string; name: string } | null;
     clientFirstName: string;
     clientLastName: string;
     companyName: string | null;

@@ -105,6 +105,14 @@ function Body({ order, canEdit }: { order: AdminShopOrder; canEdit: boolean }) {
                   .filter(Boolean)
                   .join(" · ")}
               </p>
+              {i.promotion && (
+                <p className="text-xs text-violet-700">
+                  Promotion {i.promotion.code}
+                  {i.promotion.regularUnitPrice !== null &&
+                    ` · regular ${formatUsd(i.promotion.regularUnitPrice)} each`}
+                  {i.promotion.discount > 0 && ` · saved ${formatUsd(i.promotion.discount)}`}
+                </p>
+              )}
             </div>
             <span className="tabular-nums shrink-0">{formatUsd(i.lineSubtotal)}</span>
           </div>
@@ -116,6 +124,12 @@ function Body({ order, canEdit }: { order: AdminShopOrder; canEdit: boolean }) {
           <Row k="Subtotal" v={formatUsd(order.subtotal)} />
           {order.discount > 0 && (
             <Row k={`Discount (${order.discountCode})`} v={`−${formatUsd(order.discount)}`} />
+          )}
+          {order.promotionDiscount > 0 && (
+            <Row
+              k="Promotional savings (in subtotal)"
+              v={formatUsd(order.promotionDiscount)}
+            />
           )}
           {order.hasPhysical && <Row k="Shipping" v={formatUsd(order.shipping)} />}
           <Row k="Sales tax" v={formatUsd(order.tax)} />

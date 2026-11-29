@@ -91,6 +91,31 @@ export interface PublicProduct {
   colors: string[];
   inStock: boolean;
   createdAt: string;
+  /** The live Shop promotion while it has units at the offer price. */
+  promotion: ProductPromotion | null;
+}
+
+/** A Shop promotion as the storefront shows it. Checkout decides the charge. */
+export interface ProductPromotion {
+  code: string;
+  title: string;
+  summary: string;
+  regularPrice: number;
+  promotionalPrice: number;
+  endsAt: string | null;
+  limitedQuantity: boolean;
+  allowCodeStacking: boolean;
+  termsText: string;
+  termsVersion: number | null;
+  detailsUrl: string;
+}
+
+/** The promotion an order line was bought under, frozen at purchase. */
+export interface OrderLinePromotion {
+  code: string | null;
+  regularUnitPrice: number | null;
+  discount: number;
+  termsText: string | null;
 }
 
 export interface ProductVariantInput {
@@ -204,10 +229,20 @@ export interface QuoteLine {
   color: string | null;
   imageUrl: string | null;
   unitPrice: number;
+  regularUnitPrice: number;
   quantity: number;
   lineTotal: number;
   requiresLicense: boolean;
   licenseText: string | null;
+  promotion: {
+    code: string;
+    title: string;
+    summary: string;
+    termsText: string;
+    allowCodeStacking: boolean;
+  } | null;
+  /** Why a live promotion did not apply to this line. */
+  promotionNote: string | null;
 }
 
 export interface ShopQuote {
@@ -215,6 +250,8 @@ export interface ShopQuote {
   problems: { productId: string; variantId: string | null; message: string }[];
   subtotal: number;
   discount: number;
+  /** Savings already included in the line prices. */
+  promotionDiscount: number;
   discountCode: string | null;
   discountMessage: string | null;
   shipping: number;
@@ -274,6 +311,7 @@ export interface ShopOrderItem {
   unitPrice: number;
   quantity: number;
   lineTotal: number;
+  promotion: OrderLinePromotion | null;
   slug: string | null;
   imageUrl: string | null;
   licenseText: string | null;
@@ -295,6 +333,7 @@ export interface ShopOrder {
   subtotal: number;
   discount: number;
   discountCode: string | null;
+  promotionDiscount: number;
   shipping: number;
   tax: number;
   total: number;
@@ -359,6 +398,7 @@ export interface AdminShopOrderItem {
   lineSubtotal: number;
   lineDiscount: number;
   lineTax: number;
+  promotion: OrderLinePromotion | null;
   licenseAcceptedAt: string | null;
   downloadCount: number;
   firstDownloadedAt: string | null;
@@ -379,6 +419,7 @@ export interface AdminShopOrder {
   subtotal: number;
   discount: number;
   discountCode: string | null;
+  promotionDiscount: number;
   shipping: number;
   tax: number;
   total: number;
@@ -410,6 +451,8 @@ export interface ShopFinancials {
   orderCount: number;
   grossSales: number;
   discounts: number;
+  /** Shop promotion savings, already reflected in sales (informational). */
+  promotionDiscounts: number;
   refunds: number;
   revenue: number;
   shippingRevenue: number;
