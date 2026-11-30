@@ -5,13 +5,25 @@ import {
     Building2,
     ShieldCheck,
     Archive,
+    FileSpreadsheet,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { OverheadExpensesModal } from "../overheadModal/OverHeadModal";
+import { FinancialLogDialog } from "../../FinancialLogDialog";
+import { useCanDownloadFinancialLog } from "../../financialLogAccess";
+import { useGetFinancialOverviewQuery } from "@/redux/api/financialApi";
 
 const AccountantDesk = () => {
 
     const [showOverheadModal, setShowOverheadModal] = useState(false);
+    const [showFinancialLog, setShowFinancialLog] = useState(false);
+    const canDownloadLog = useCanDownloadFinancialLog();
+    // Only for the year picker's first year; the same cached request the
+    // Financial Summary makes, and only once the dialog is opened.
+    const { data: overview } = useGetFinancialOverviewQuery(
+        { scope: "year", year: new Date().getFullYear() },
+        { skip: !showFinancialLog },
+    );
     return (
         <div className="space-y-6">
 
@@ -34,6 +46,20 @@ const AccountantDesk = () => {
                                 <span className="text-xs font-black uppercase tracking-wide leading-tight text-start cursor-pointer break-words">Update<br />Overhead</span>
                             </div>
                         </button>
+
+                        {canDownloadLog && (
+                            <button
+                                onClick={() => setShowFinancialLog(true)}
+                                className="w-full flex items-center justify-between p-3 bg-gray-50 hover:bg-black hover:text-white transition-all rounded-2xl border border-gray-100 group"
+                            >
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <div className="p-1 bg-white rounded-xl text-gray-900 shadow-sm group-hover:bg-gray-900 group-hover:text-white transition-colors shrink-0">
+                                        <FileSpreadsheet size={16} />
+                                    </div>
+                                    <span className="text-xs font-black uppercase tracking-wide leading-tight text-start cursor-pointer break-words">Financial<br />Log</span>
+                                </div>
+                            </button>
+                        )}
 
                         <Link to="/dashboard/employees" className="block w-full">
                             <button
@@ -129,6 +155,11 @@ const AccountantDesk = () => {
             <OverheadExpensesModal
                 open={showOverheadModal}
                 onOpenChange={setShowOverheadModal}
+            />
+            <FinancialLogDialog
+                open={showFinancialLog}
+                onOpenChange={setShowFinancialLog}
+                firstYear={overview?.scope?.firmStartYear}
             />
         </div>
     );

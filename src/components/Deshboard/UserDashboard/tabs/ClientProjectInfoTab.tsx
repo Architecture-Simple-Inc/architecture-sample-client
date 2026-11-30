@@ -425,6 +425,16 @@ export default function ClientProjectInfoTab({
                                 </span>
                             </div>
                         )}
+                        {paymentInfo?.consultationProcessing && (
+                            <div className="flex items-center gap-1.5 mt-2">
+                                <span
+                                    title="Bank payments usually clear in 4 business days"
+                                    className="px-2 py-0.5 bg-amber-50 text-amber-700 text-[9px] font-black uppercase rounded border border-amber-200"
+                                >
+                                    Consultation Fee Processing
+                                </span>
+                            </div>
+                        )}
                     </div>
 
                     <div className="flex items-center gap-4">

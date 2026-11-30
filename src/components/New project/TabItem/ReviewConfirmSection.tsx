@@ -22,9 +22,10 @@ import {
 import { Loader2, CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { loadStripe } from "@stripe/stripe-js";
-import { Elements } from "@stripe/react-stripe-js";
 import StripeConsultationForm from "../StripeConsultationForm";
+import PaymentSuccessCard from "@/components/payments/PaymentSuccessCard";
+import type { PaymentOutcome } from "@/components/payments/PaymentForm";
+import { stripePromise } from "@/components/payments/stripeSetup";
 import {
   useCreateConsultationIntentMutation,
   useCreateConsultationIntentPublicMutation,
@@ -33,18 +34,6 @@ import { useGetConsultationFeeQuery } from "@/redux/api/adminDashboard/siteSetti
 import { useAppSelector } from "@/hooks/useRedux";
 import { selectCurrentUser } from "@/redux/features/auth/authSlice";
 import ThumbprintButton from "../ThumbprintButton";
-
-const STRIPE_PUBLISHABLE_KEY = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as
-  | string
-  | undefined;
-
-// `loadStripe(undefined)` throws an uncaught promise rejection that silently
-// kills the whole card form (no error, no card input). Guard it so a missing
-// build-time key surfaces a clear message instead. If this is null on a
-// deployed site, VITE_STRIPE_PUBLISHABLE_KEY was not set for that build.
-const stripePromise = STRIPE_PUBLISHABLE_KEY
-  ? loadStripe(STRIPE_PUBLISHABLE_KEY)
-  : null;
 
 // Select values from ProjectDetailsSection -> readable labels for the review page
 const serviceTypeLabels: Record<string, string> = {
@@ -117,6 +106,8 @@ export default function ReviewConfirmSection({
   );
   const [clientSecret, setClientSecret] = useState("");
   const [paymentIntentId, setPaymentIntentId] = useState("");
+  // How the fee was paid, for the thank-you card.
+  const [paymentOutcome, setPaymentOutcome] = useState<PaymentOutcome | null>(null);
   const [paymentDetails, setPaymentDetails] = useState<any>({
     paymentMethod: formData.paymentMethod || "none",
     amount: consultationFeeData?.data?.feeUsd ?? 0,
@@ -164,8 +155,9 @@ export default function ReviewConfirmSection({
     }
   };
 
-  const handlePaymentSuccess = (id: string) => {
+  const handlePaymentSuccess = (id: string, outcome: PaymentOutcome) => {
     setPaymentIntentId(id);
+    setPaymentOutcome(outcome);
     updateFormData({ paymentIntentId: id });
   };
 
@@ -472,7 +464,7 @@ export default function ReviewConfirmSection({
                     value="stripe"
                     className="hover:bg-gray-700 hover:text-white cursor-pointer"
                   >
-                    Stripe (Credit/Debit Card)
+                    Stripe (Card or Bank Account)
                   </SelectItem>
                   {/* <SelectItem value="paypal" className="hover:bg-gray-100">
                     PayPal
@@ -494,7 +486,18 @@ export default function ReviewConfirmSection({
 
             {paymentMethod === "stripe" && (
               <div className="mt-4">
-                {paymentIntentId ? (
+                {paymentIntentId && paymentOutcome ? (
+                  <div className="space-y-2">
+                    <PaymentSuccessCard
+                      outcome={paymentOutcome}
+                      amount={Number(paymentDetails.amount) || 0}
+                      reference="Consultation fee"
+                    />
+                    <p className="text-sm text-center text-gray-600">
+                      You can now submit your project request.
+                    </p>
+                  </div>
+                ) : paymentIntentId ? (
                   <div className="p-6 bg-green-50 border border-green-200 rounded-xl flex flex-col items-center text-center">
                     <CheckCircle2 className="w-12 h-12 text-green-500 mb-2" />
                     <h4 className="text-lg font-semibold text-green-800">
@@ -515,12 +518,13 @@ export default function ReviewConfirmSection({
                     your project.
                   </div>
                 ) : clientSecret ? (
-                  <Elements stripe={stripePromise} options={{ clientSecret }}>
-                    <StripeConsultationForm
-                      onSuccess={handlePaymentSuccess}
-                      clientEmail={formData.email}
-                    />
-                  </Elements>
+                  <StripeConsultationForm
+                    clientSecret={clientSecret}
+                    amount={Number(paymentDetails.amount) || 0}
+                    onSuccess={handlePaymentSuccess}
+                    clientEmail={formData.email}
+                    clientName={`${formData.firstName ?? ""} ${formData.lastName ?? ""}`.trim()}
+                  />
                 ) : isCreatingIntent ? (
                   <div className="flex flex-col items-center justify-center p-12 border border-dashed rounded-xl bg-slate-50">
                     <Loader2 className="w-8 h-8 text-blue-500 animate-spin mb-3" />

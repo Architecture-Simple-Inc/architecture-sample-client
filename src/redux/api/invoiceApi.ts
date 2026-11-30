@@ -1,7 +1,8 @@
 import { baseApi } from "@/redux/api/baseApi";
 
 export type InvoiceType = "REIMBURSABLE_EXPENSE" | "ADDITIONAL_SERVICE";
-export type InvoiceStatus = "SENT" | "PAID" | "CANCELLED";
+/** PROCESSING: a bank payment is on its way (about 4 business days). */
+export type InvoiceStatus = "SENT" | "PROCESSING" | "PAID" | "CANCELLED";
 
 export interface Invoice {
   id: string;
@@ -86,22 +87,23 @@ export const invoiceApi = baseApi.injectEndpoints({
       ],
     }),
 
-    /** Opens Stripe checkout; the caller sends the client to `checkoutUrl`. */
-    payInvoice: builder.mutation<
-      { sessionId: string; checkoutUrl: string },
+    /** Starts paying an invoice in the site's payment window (card or bank). */
+    createInvoicePaymentIntent: builder.mutation<
+      { invoiceId: string; clientSecret: string; amount: number; description: string },
       { projectId: string; invoiceId: string }
     >({
       query: ({ projectId, invoiceId }) => ({
-        url: `/projects/${projectId}/invoices/${invoiceId}/checkout`,
+        url: `/projects/${projectId}/invoices/${invoiceId}/intent`,
         method: "POST",
       }),
       transformResponse: (response: {
-        data: { sessionId: string; checkoutUrl: string };
+        data: { invoiceId: string; clientSecret: string; amount: number; description: string };
       }) => response.data,
     }),
 
     /**
-     * Settles an invoice the client has just paid, on their return from Stripe.
+     * Settles an invoice the client has just paid, as the payment window
+     * closes (or on a return from Stripe's hosted page).
      *
      * The webhook is the primary path, but it is a call into the API server —
      * it is late sometimes and, on a machine Stripe cannot reach, never comes
@@ -130,6 +132,6 @@ export const {
   useGetProjectInvoicesQuery,
   useCreateInvoiceMutation,
   useCancelInvoiceMutation,
-  usePayInvoiceMutation,
+  useCreateInvoicePaymentIntentMutation,
   useConfirmInvoicePaymentMutation,
 } = invoiceApi;

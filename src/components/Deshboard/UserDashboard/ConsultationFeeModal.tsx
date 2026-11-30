@@ -1,16 +1,10 @@
 import { useEffect, useState } from "react";
 import { X, Loader2, ShieldCheck } from "lucide-react";
-import { loadStripe } from "@stripe/stripe-js";
-import { Elements } from "@stripe/react-stripe-js";
 import { toast } from "sonner";
 import StripeConsultationForm from "@/components/New project/StripeConsultationForm";
 import { useCreateConsultationIntentMutation } from "@/redux/api/paymentApi";
 import { useAttachConsultationPaymentMutation } from "@/redux/api/newInquiryApi";
 import { useGetConsultationFeeQuery } from "@/redux/api/adminDashboard/siteSettingsApi";
-
-const stripePromise = loadStripe(
-    import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY
-);
 
 interface ConsultationFeeModalProps {
     isOpen: boolean;
@@ -65,12 +59,12 @@ export default function ConsultationFeeModal({
 
     if (!isOpen) return null;
 
+    // Recorded straight away; the modal closes when the client is done with
+    // the thank-you card.
     const handleSuccess = async (paymentIntentId: string) => {
         try {
             await attachPayment({ projectRequestId, paymentIntentId }).unwrap();
             toast.success("Consultation fee confirmed. You can now request a meeting.");
-            setClientSecret("");
-            onPaid();
         } catch (error: any) {
             // The charge went through but we could not record it — say so plainly
             // rather than letting the client think the payment failed.
@@ -111,23 +105,22 @@ export default function ConsultationFeeModal({
                         request meetings with your project manager for this project.
                     </p>
 
-                    {isAttaching ? (
-                        <div className="flex items-center justify-center gap-2 py-10 text-sm text-gray-500">
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            Confirming your payment...
-                        </div>
-                    ) : isCreatingIntent || !clientSecret ? (
+                    {isCreatingIntent || !clientSecret ? (
                         <div className="flex items-center justify-center gap-2 py-10 text-sm text-gray-500">
                             <Loader2 className="w-4 h-4 animate-spin" />
                             Preparing secure checkout...
                         </div>
                     ) : (
-                        <Elements stripe={stripePromise} options={{ clientSecret }}>
-                            <StripeConsultationForm
-                                onSuccess={handleSuccess}
-                                clientEmail={clientEmail}
-                            />
-                        </Elements>
+                        <StripeConsultationForm
+                            clientSecret={clientSecret}
+                            amount={typeof fee === "number" ? fee : 0}
+                            onSuccess={handleSuccess}
+                            clientEmail={clientEmail}
+                            onDone={() => {
+                                setClientSecret("");
+                                onPaid();
+                            }}
+                        />
                     )}
 
                     <p className="flex items-center justify-center gap-1.5 text-[11px] text-gray-400">

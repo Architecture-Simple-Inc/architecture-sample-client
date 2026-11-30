@@ -60,8 +60,19 @@ export interface AdminProduct {
   images: (ProductImage & { publicId: string; order: number })[];
   variants: AdminProductVariant[];
   files: AdminProductFile[];
+  /** Order lines of any status — whether removing it has history to keep. */
   orderCount: number;
+  /** Units on paid orders. */
+  soldCount: number;
   totalInventory: number;
+  /** The Shop expense that bought the stock; the unit cost comes from it. */
+  shopExpense: {
+    id: string;
+    date: string;
+    category: string;
+    description: string;
+    amount: number;
+  } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -134,6 +145,8 @@ export interface ProductInput {
   fulfillment?: ProductFulfillment;
   price: number;
   unitCost?: number;
+  /** Physical items: the Shop expense that bought the stock. */
+  shopExpenseId?: string | null;
   status?: ProductStatus;
   requiresLicense?: boolean;
   licenseText?: string | null;
@@ -284,6 +297,8 @@ export interface CheckoutResult extends ShopQuote {
 
 export type ShopOrderStatus =
   | "PENDING_PAYMENT"
+  /** Paid by bank and still clearing (about 4 business days). */
+  | "PAYMENT_PROCESSING"
   | "PAID"
   | "SHIPPED"
   | "DOWNLOADED"
@@ -293,6 +308,7 @@ export type ShopOrderStatus =
 
 export const ORDER_STATUS_LABELS: Record<ShopOrderStatus, string> = {
   PENDING_PAYMENT: "Awaiting payment",
+  PAYMENT_PROCESSING: "Bank payment processing",
   PAID: "Paid",
   SHIPPED: "Shipped",
   DOWNLOADED: "Downloaded",
@@ -504,4 +520,29 @@ export interface ShopExpense {
   description: string;
   amount: number;
   createdBy?: { name: string | null; email: string } | null;
+  /** Products whose stock this expense bought. */
+  products?: { id: string; title: string }[];
+  /**
+   * Linked to a product: stock, counted in Shop Cost as the items sell
+   * rather than as an expense.
+   */
+  isStock?: boolean;
+}
+
+/** A Shop expense offered as a product's stock purchase. */
+export interface StockExpenseOption {
+  id: string;
+  date: string;
+  category: string;
+  description: string;
+  amount: number;
+  products: { id: string; title: string }[];
+}
+
+/** The plan agreement new plans start from. */
+export interface PlanLicenseDefault {
+  text: string;
+  /** The architect saved their own version as the default. */
+  isCustom: boolean;
+  standardText: string;
 }

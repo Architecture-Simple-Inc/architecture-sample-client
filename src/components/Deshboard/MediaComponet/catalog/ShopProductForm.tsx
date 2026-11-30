@@ -24,6 +24,9 @@ import {
 } from "@/components/ui/select";
 import {
   useCreateProductMutation,
+  useGetPlanLicenseQuery,
+  useGetStockExpensesQuery,
+  useSavePlanLicenseMutation,
   useRecordProductFileMutation,
   useRemoveProductFileMutation,
   useRemoveProductImageMutation,
@@ -50,15 +53,36 @@ interface VariantRow {
   id?: string;
   size: string;
   color: string;
+  /** "Other" chosen: the value is typed rather than picked. */
+  sizeOther: boolean;
+  colorOther: boolean;
   inventory: string;
 }
+
+const SIZE_OPTIONS = ["XS", "S", "M", "L", "XL", "XXL"];
+const COLOR_OPTIONS = ["Black", "White", "Red"];
+/** Select values for "no size/colour" and "type my own". Never stored. */
+const NONE = "__none__";
+const OTHER = "__other__";
+
+/** A stored value as the dropdown shows it: a listed option, or Other. */
+const fromStored = (value: string | null, options: string[]) => {
+  const v = value?.trim() ?? "";
+  const listed = options.find((o) => o.toLowerCase() === v.toLowerCase());
+  return listed ? { value: listed, other: false } : { value: v, other: v !== "" };
+};
 
 const newRow = (): VariantRow => ({
   key: Math.random().toString(36).slice(2),
   size: "",
   color: "",
+  sizeOther: false,
+  colorOther: false,
   inventory: "0",
 });
+
+const usd2 = (n: number) =>
+  n.toLocaleString("en-US", { style: "currency", currency: "USD" });
 
 const defaultFulfillment = (t: ShopItemType): ProductFulfillment =>
   t === "MERCHANDISE" ? "PHYSICAL" : "DIGITAL";
@@ -79,31 +103,41 @@ export default function ShopProductForm({ product, onDone }: Props) {
 
   const [title, setTitle] = useState(product?.title ?? "");
   const [price, setPrice] = useState(product ? product.price.toFixed(2) : "");
-  const [unitCost, setUnitCost] = useState(
-    product ? product.unitCost.toFixed(2) : "",
-  );
+  // The Shop expense that bought this item's stock. The unit cost is worked
+  // out from it: amount ÷ units in stock.
+  const [shopExpenseId, setShopExpenseId] = useState(product?.shopExpense?.id ?? "");
+  // An item already on file keeps the unit cost it was saved with until the
+  // expense or the stock is changed here — after some have sold, the stock
+  // left is no longer what the expense bought.
+  const [costDirty, setCostDirty] = useState(!product);
   const [itemType, setItemType] = useState<ShopItemType | "">(product?.itemType ?? "");
   const [fulfillment, setFulfillment] = useState<ProductFulfillment>(
     product?.fulfillment ?? "PHYSICAL",
   );
   const [description, setDescription] = useState(product?.description ?? "");
-  const [requiresLicense, setRequiresLicense] = useState(
-    product?.requiresLicense ?? false,
-  );
   const [licenseText, setLicenseText] = useState(product?.licenseText ?? "");
+  // The default agreement is loaded into the box once, then it is the
+  // architect's to edit.
+  const licensePrefilled = useRef(Boolean(product?.licenseText));
   const [isFeatured, setIsFeatured] = useState(product?.isFeatured ?? false);
   const [status, setStatus] = useState<ProductStatus>(product?.status ?? "DRAFT");
   const [variants, setVariants] = useState<VariantRow[]>(() =>
     product?.variants.filter((v) => v.isActive).length
       ? product.variants
           .filter((v) => v.isActive)
-          .map((v) => ({
-            key: v.id,
-            id: v.id,
-            size: v.size ?? "",
-            color: v.color ?? "",
-            inventory: String(v.inventory),
-          }))
+          .map((v) => {
+            const size = fromStored(v.size, SIZE_OPTIONS);
+            const color = fromStored(v.color, COLOR_OPTIONS);
+            return {
+              key: v.id,
+              id: v.id,
+              size: size.value,
+              sizeOther: size.other,
+              color: color.value,
+              colorOther: color.other,
+              inventory: String(v.inventory),
+            };
+          })
       : [newRow()],
   );
 
@@ -126,6 +160,42 @@ export default function ShopProductForm({ product, onDone }: Props) {
   const [removeFile] = useRemoveProductFileMutation();
 
   const isPhysical = fulfillment === "PHYSICAL";
+  const isPlan = itemType === "PLANS";
+
+  const { data: stockExpensesRes } = useGetStockExpensesQuery(undefined, { skip: !isPhysical });
+  const { data: planLicenseRes } = useGetPlanLicenseQuery(undefined, { skip: !isPlan });
+  const [savePlanLicense, { isLoading: savingLicense }] = useSavePlanLicenseMutation();
+  const planLicense = planLicenseRes?.data;
+
+  // Plans open with the default agreement already in the box.
+  useEffect(() => {
+    if (!isPlan || licensePrefilled.current || !planLicense?.text) return;
+    licensePrefilled.current = true;
+    setLicenseText((t) => t || planLicense.text);
+  }, [isPlan, planLicense?.text]);
+
+  const stockExpenses = stockExpensesRes?.data ?? [];
+  const selectedExpense =
+    stockExpenses.find((e) => e.id === shopExpenseId) ??
+    (product?.shopExpense?.id === shopExpenseId ? product.shopExpense : undefined);
+  const totalStock = variants.reduce((s, v) => s + (Number(v.inventory) || 0), 0);
+  const derivedCost =
+    selectedExpense && totalStock > 0
+      ? Math.round((selectedExpense.amount / totalStock) * 100) / 100
+      : null;
+  // Downloads cost nothing to deliver, so they carry no unit cost.
+  const unitCost = !isPhysical
+    ? 0
+    : costDirty
+      ? derivedCost
+      : (product?.unitCost ?? derivedCost);
+  const priceNum = Number(price);
+  const profitability =
+    unitCost !== null && priceNum > 0 ? ((priceNum - unitCost) / priceNum) * 100 : null;
+
+  const updateRow = (i: number, patch: Partial<VariantRow>) =>
+    setVariants((rows) => rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+
   const existingImages = product?.images ?? [];
   const imageCount = existingImages.length + newImages.length;
 
@@ -134,10 +204,19 @@ export default function ShopProductForm({ product, onDone }: Props) {
 
   const chooseType = (t: ShopItemType) => {
     setItemType(t);
-    // Start from the type's natural delivery and license; both can still be
-    // changed below (e.g. printed plan sets shipped as a physical item).
+    // Start from the type's natural delivery; it can still be changed below
+    // (e.g. printed plan sets shipped as a physical item).
     setFulfillment(defaultFulfillment(t));
-    setRequiresLicense(t === "PLANS");
+  };
+
+  const saveLicenseAsDefault = async () => {
+    if (!licenseText.trim()) return toast.error("The agreement is empty.");
+    try {
+      await savePlanLicense(licenseText.trim()).unwrap();
+      toast.success("Saved. New plans will start with this agreement.");
+    } catch (e) {
+      toast.error(errorMessage(e, "Could not save the agreement."));
+    }
   };
 
   // ── Images ──────────────────────────────────────────────────────
@@ -241,15 +320,19 @@ export default function ShopProductForm({ product, onDone }: Props) {
     if (!itemType) return "Choose the item type.";
     const p = Number(price);
     if (!price || !Number.isFinite(p) || p < 0.5) return "Enter a price of at least $0.50.";
-    if (unitCost && (!Number.isFinite(Number(unitCost)) || Number(unitCost) < 0))
-      return "Unit cost must be zero or more.";
     if (!description.trim()) return "Enter a description.";
     if (isPhysical) {
       for (const v of variants) {
         if (!/^\d+$/.test(v.inventory)) return "Inventory must be a whole number of 0 or more.";
+        if (v.sizeOther && !v.size.trim()) return "Type the size, or pick one from the list.";
+        if (v.colorOther && !v.color.trim()) return "Type the color, or pick one from the list.";
       }
       const keys = variants.map((v) => `${v.size.trim().toLowerCase()}|${v.color.trim().toLowerCase()}`);
       if (new Set(keys).size !== keys.length) return "Each size/colour combination can only be listed once.";
+      if (publishing && !shopExpenseId)
+        return "Select the Shop expense that bought this item's stock before publishing.";
+      if (shopExpenseId && costDirty && totalStock === 0)
+        return "Enter how many are in stock: the unit cost is the expense divided by the units in stock.";
     }
     if (publishing) {
       if (imageCount === 0) return "Add at least one image before publishing.";
@@ -260,10 +343,8 @@ export default function ShopProductForm({ product, onDone }: Props) {
     return null;
   };
 
-  // Mirrors the server's rule: plans always carry the plan license,
-  // merchandise never does, other digital items follow the checkbox.
-  const licenseOn =
-    itemType === "PLANS" || (itemType !== "MERCHANDISE" && requiresLicense);
+  // Mirrors the server's rule: only plans carry the plan license.
+  const licenseOn = isPlan;
 
   const payload = (): ProductInput => ({
     title: title.trim(),
@@ -271,7 +352,8 @@ export default function ShopProductForm({ product, onDone }: Props) {
     itemType: itemType as ShopItemType,
     fulfillment,
     price: Math.round(Number(price) * 100) / 100,
-    unitCost: unitCost ? Math.round(Number(unitCost) * 100) / 100 : 0,
+    unitCost: unitCost ?? 0,
+    shopExpenseId: isPhysical ? shopExpenseId || null : null,
     requiresLicense: licenseOn,
     licenseText: licenseOn ? licenseText.trim() || null : null,
     isFeatured,
@@ -302,12 +384,13 @@ export default function ShopProductForm({ product, onDone }: Props) {
       toast.success(publish ? "Item is live in the Shop." : "Item saved as a draft.");
       setTitle("");
       setPrice("");
-      setUnitCost("");
+      setShopExpenseId("");
+      setCostDirty(true);
       setItemType("");
       setFulfillment("PHYSICAL");
       setDescription("");
-      setRequiresLicense(false);
       setLicenseText("");
+      licensePrefilled.current = false;
       setIsFeatured(false);
       setVariants([newRow()]);
       setNewImages([]);
@@ -395,25 +478,39 @@ export default function ShopProductForm({ product, onDone }: Props) {
             </SelectContent>
           </Select>
         </div>
-        <div>
-          <label className={label}>Unit Cost</label>
-          <div className="flex items-center rounded-md border border-gray-300 bg-white focus-within:ring-2 focus-within:ring-blue-200">
-            <span className="pl-3 text-sm text-gray-500 whitespace-nowrap">USD $</span>
-            <input
-              inputMode="decimal"
-              placeholder="0.00"
-              value={unitCost}
-              onChange={(e) => setUnitCost(e.target.value.replace(/[^\d.]/g, ""))}
-              onBlur={() => unitCost && setUnitCost(Number(unitCost).toFixed(2))}
-              className="w-full bg-transparent px-1 py-2 text-sm outline-none"
-            />
+        {isPhysical && (
+          <div className="space-y-3">
+            <div>
+              <label className={label}>Unit Cost</label>
+              <div
+                title="Worked out from the Shop expense below"
+                className="flex items-center h-9 rounded-md border border-gray-300 bg-gray-50 px-3 text-sm"
+              >
+                <span className="text-gray-500 whitespace-nowrap mr-1">USD $</span>
+                <span className="tabular-nums">{unitCost !== null ? unitCost.toFixed(2) : "—"}</span>
+              </div>
+            </div>
+            <div>
+              <label className={label}>Profitability</label>
+              <div
+                title="(Price − Unit Cost) ÷ Price"
+                className="flex items-center h-9 rounded-md border border-gray-300 bg-gray-50 px-3 text-sm tabular-nums"
+              >
+                {profitability !== null ? `${profitability.toFixed(1)}%` : "—"}
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </div>
-      <p className="text-[11px] text-gray-500 -mt-2">
-        Unit cost is what one item costs the studio to make. It feeds Shop Cost
-        in Financials and is never shown to customers.
-      </p>
+      {isPhysical && (
+        <p className="text-[11px] text-gray-500 -mt-2">
+          Unit cost = the Shop expense ÷ units in stock
+          {selectedExpense && totalStock > 0 && costDirty
+            ? ` (${usd2(selectedExpense.amount)} ÷ ${totalStock} = ${usd2(derivedCost ?? 0)})`
+            : ""}
+          . Profitability = (price − unit cost) ÷ price. Neither is shown to customers.
+        </p>
+      )}
 
       {itemType && (
         <div>
@@ -447,6 +544,45 @@ export default function ShopProductForm({ product, onDone }: Props) {
         />
       </div>
 
+      {/* Physical: the expense that bought the stock */}
+      {itemType && isPhysical && (
+        <div>
+          <label className={label}>
+            Select Shop Expense <span className="text-red-500">*</span>
+          </label>
+          <Select
+            value={shopExpenseId || NONE}
+            onValueChange={(v) => {
+              setShopExpenseId(v === NONE ? "" : v);
+              setCostDirty(true);
+            }}
+          >
+            <SelectTrigger className="border-gray-300 w-full">
+              <SelectValue placeholder="Shop Expense: Expense Name" />
+            </SelectTrigger>
+            <SelectContent className="bg-white max-h-72">
+              <SelectItem value={NONE} className="cursor-pointer text-gray-500">
+                Select the expense that bought this stock
+              </SelectItem>
+              {stockExpenses.map((e) => {
+                const others = e.products.filter((p) => p.id !== product?.id);
+                return (
+                  <SelectItem key={e.id} value={e.id} className="cursor-pointer">
+                    {e.description} · {usd2(e.amount)} · {new Date(e.date).toLocaleDateString()}
+                    {others.length ? ` · also stock for ${others.map((p) => p.title).join(", ")}` : ""}
+                  </SelectItem>
+                );
+              })}
+            </SelectContent>
+          </Select>
+          <p className="text-[11px] text-gray-500 mt-1">
+            Required to publish. Record the purchase first as a Shop expense (Orders → Expenses,
+            or Financials → Accountant's Control → Update Overhead). Linked expenses count in Shop
+            Cost as the items sell.
+          </p>
+        </div>
+      )}
+
       {/* Physical: sizes / colours / stock */}
       {itemType && isPhysical && (
         <div>
@@ -459,43 +595,39 @@ export default function ShopProductForm({ product, onDone }: Props) {
               <span />
             </div>
             {variants.map((v, i) => (
-              <div key={v.key} className="grid grid-cols-[1fr_1fr_90px_28px] gap-2 items-center">
-                <Input
-                  placeholder="e.g. M"
+              <div key={v.key} className="grid grid-cols-[1fr_1fr_90px_28px] gap-2 items-start">
+                <ChoiceCell
+                  options={SIZE_OPTIONS}
                   value={v.size}
-                  onChange={(e) =>
-                    setVariants((rows) =>
-                      rows.map((r, j) => (j === i ? { ...r, size: e.target.value } : r)),
-                    )
-                  }
-                  className="border-gray-300 h-9"
+                  other={v.sizeOther}
+                  noneLabel="None"
+                  otherPlaceholder="Type the size"
+                  onChange={(value, other) => updateRow(i, { size: value, sizeOther: other })}
                 />
-                <Input
-                  placeholder="e.g. Black"
+                <ChoiceCell
+                  options={COLOR_OPTIONS}
                   value={v.color}
-                  onChange={(e) =>
-                    setVariants((rows) =>
-                      rows.map((r, j) => (j === i ? { ...r, color: e.target.value } : r)),
-                    )
-                  }
-                  className="border-gray-300 h-9"
+                  other={v.colorOther}
+                  noneLabel="None"
+                  otherPlaceholder="Type the color"
+                  onChange={(value, other) => updateRow(i, { color: value, colorOther: other })}
                 />
                 <Input
                   inputMode="numeric"
                   value={v.inventory}
-                  onChange={(e) =>
-                    setVariants((rows) =>
-                      rows.map((r, j) =>
-                        j === i ? { ...r, inventory: e.target.value.replace(/\D/g, "") } : r,
-                      ),
-                    )
-                  }
+                  onChange={(e) => {
+                    updateRow(i, { inventory: e.target.value.replace(/\D/g, "") });
+                    setCostDirty(true);
+                  }}
                   className="border-gray-300 h-9"
                 />
                 <button
                   type="button"
                   disabled={variants.length === 1}
-                  onClick={() => setVariants((rows) => rows.filter((_, j) => j !== i))}
+                  onClick={() => {
+                    setVariants((rows) => rows.filter((_, j) => j !== i));
+                    setCostDirty(true);
+                  }}
                   className="text-gray-400 hover:text-red-500 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                   title="Remove"
                 >
@@ -510,9 +642,13 @@ export default function ShopProductForm({ product, onDone }: Props) {
             >
               <Plus className="h-3.5 w-3.5" /> Add size / color
             </button>
+            <p className="text-xs font-medium text-gray-700">
+              Total in stock: <span className="tabular-nums">{totalStock}</span>
+            </p>
             <p className="text-[11px] text-gray-500">
-              Leave size and color blank for items that come in one version.
-              Shipping is a flat $17 per order.
+              Add a row for each size and color you stock, e.g. 25 medium black and 25 large white.
+              Leave size and color as "None" for items that come in one version.
+              Shipping is free.
             </p>
           </div>
         </div>
@@ -577,28 +713,47 @@ export default function ShopProductForm({ product, onDone }: Props) {
         </div>
       )}
 
-      {/* Plans: license acknowledgment (never for merchandise) */}
-      {itemType && itemType !== "MERCHANDISE" && (
+      {/* Plans: the agreement the buyer accepts. Plans only. */}
+      {isPlan && (
         <div className="rounded-lg border border-gray-200 bg-white/60 p-3 space-y-2">
-          <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-            <Checkbox
-              checked={licenseOn}
-              disabled={itemType === "PLANS"}
-              onCheckedChange={(c) => setRequiresLicense(Boolean(c))}
-            />
+          <label className="flex items-center gap-2 text-sm text-gray-700">
+            <Checkbox checked disabled />
             Buyer must accept the single-construction-use license before purchase
-            {itemType === "PLANS" && (
-              <span className="text-xs text-gray-500">(always, for plans)</span>
-            )}
+            <span className="text-xs text-gray-500">(always, for plans)</span>
           </label>
-          {licenseOn && (
-            <Textarea
-              placeholder="Leave blank to use the standard plan license from the Shop Policy."
-              value={licenseText}
-              onChange={(e) => setLicenseText(e.target.value)}
-              className="border-gray-300 min-h-20 text-xs"
-            />
-          )}
+          <Textarea
+            placeholder={planLicense ? "" : "Loading the agreement…"}
+            value={licenseText}
+            onChange={(e) => setLicenseText(e.target.value)}
+            className="border-gray-300 min-h-64 text-xs leading-5"
+          />
+          <p className="text-[11px] text-gray-500">
+            Edit it for this plan before publishing if you need to. To use your edited agreement
+            for every new plan from now on, save it as the default.
+          </p>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {planLicense?.isCustom && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setLicenseText(planLicense.standardText)}
+                className="text-xs text-gray-600 cursor-pointer"
+              >
+                Restore the standard agreement
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={savingLicense || !licenseText.trim()}
+              onClick={saveLicenseAsDefault}
+              className="text-xs border-gray-300 bg-white cursor-pointer"
+            >
+              {savingLicense ? "Saving…" : "Save as default agreement"}
+            </Button>
+          </div>
         </div>
       )}
 
@@ -720,6 +875,62 @@ export default function ShopProductForm({ product, onDone }: Props) {
               : "Publish to Shop"}
           </Button>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** A size or colour: picked from the list, none, or typed under "Other". */
+function ChoiceCell({
+  options,
+  value,
+  other,
+  noneLabel,
+  otherPlaceholder,
+  onChange,
+}: {
+  options: string[];
+  value: string;
+  other: boolean;
+  noneLabel: string;
+  otherPlaceholder: string;
+  onChange: (value: string, other: boolean) => void;
+}) {
+  const selected = other ? OTHER : value || NONE;
+  return (
+    <div className="space-y-1.5 min-w-0">
+      <Select
+        value={selected}
+        onValueChange={(v) => {
+          if (v === OTHER) onChange("", true);
+          else onChange(v === NONE ? "" : v, false);
+        }}
+      >
+        <SelectTrigger className="border-gray-300 w-full h-9">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent className="bg-white">
+          <SelectItem value={NONE} className="cursor-pointer text-gray-500">
+            {noneLabel}
+          </SelectItem>
+          {options.map((o) => (
+            <SelectItem key={o} value={o} className="cursor-pointer">
+              {o}
+            </SelectItem>
+          ))}
+          <SelectItem value={OTHER} className="cursor-pointer">
+            Other
+          </SelectItem>
+        </SelectContent>
+      </Select>
+      {other && (
+        <Input
+          autoFocus
+          placeholder={otherPlaceholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value, true)}
+          className="border-gray-300 h-9"
+        />
       )}
     </div>
   );

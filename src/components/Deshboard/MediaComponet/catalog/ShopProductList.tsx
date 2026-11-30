@@ -153,7 +153,7 @@ export default function ShopProductList() {
                 {p.fulfillment === "PHYSICAL"
                   ? ` • ${p.totalInventory} in stock`
                   : ` • ${p.files.length} file${p.files.length === 1 ? "" : "s"}`}
-                {p.orderCount > 0 ? ` • ${p.orderCount} sold` : ""}
+                {p.soldCount > 0 ? ` • ${p.soldCount} sold` : ""}
               </p>
               <div className="flex gap-1 mt-1">
                 <Badge className={`text-[10px] ${STATUS_STYLE[p.status]}`}>

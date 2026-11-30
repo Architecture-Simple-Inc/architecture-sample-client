@@ -64,12 +64,14 @@ export default function ShopOrderPage() {
   }
 
   const pending = order.status === "PENDING_PAYMENT";
+  // Paid by bank and still clearing: nothing ships or downloads until it does.
+  const clearing = order.status === "PAYMENT_PROCESSING";
   const isPaidish = ["PAID", "SHIPPED", "DOWNLOADED", "REFUND_REQUESTED", "REFUNDED"].includes(order.status);
 
   return (
     <div className="w-full max-w-6xl mx-auto mt-2 px-4 md:px-0 pb-24">
       <div className="max-w-3xl">
-        {(justPlaced || pending) && order.status !== "CANCELED" && (
+        {(justPlaced || pending || clearing) && order.status !== "CANCELED" && (
           <div className="flex items-start gap-3 rounded-xl border border-gray-300 bg-white p-5 mb-8">
             {pending ? (
               <Loader2 className="h-6 w-6 animate-spin text-gray-500 shrink-0" />
@@ -83,7 +85,9 @@ export default function ShopOrderPage() {
               <p className="text-sm text-gray-600 mt-1">
                 {pending
                   ? "This usually takes a few seconds."
-                  : `A receipt has been sent to ${order.email}. Keep it — its link brings you back to this page.`}
+                  : clearing
+                    ? `Your bank payment is processing and usually clears in 4 business days. We'll email your receipt to ${order.email} then, and ship or release your downloads as soon as it clears.`
+                    : `A receipt has been sent to ${order.email}. Keep it — its link brings you back to this page.`}
               </p>
             </div>
           </div>

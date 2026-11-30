@@ -21,6 +21,7 @@ interface ClientAttachmentsTabProps {
         paymentMethod?: string | null;
         lumpSumPaid?: boolean;
         consultationPaid?: boolean;
+        consultationProcessing?: boolean;
         stages?: StagePaymentInfo[];
     };
     /** Sends the client to the tab where they can settle the outstanding phase. */
@@ -51,7 +52,9 @@ export default function ClientAttachmentsTab({
     // loaded yet — a lock that flashes at a client who already paid is worse
     // than a moment of nothing, and the server rejects the request either way.
     const consultationPaid = paymentInfo
-        ? (paymentInfo.consultationPaid ?? !!project.consultationPaymentId)
+        ? (paymentInfo.consultationPaid ||
+              paymentInfo.consultationProcessing ||
+              (paymentInfo.consultationPaid === undefined && !!project.consultationPaymentId))
         : true;
 
     return (

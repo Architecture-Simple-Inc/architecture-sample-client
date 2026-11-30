@@ -112,8 +112,12 @@ export default function ClientMeetingPaymentTab({
     // While the status is still loading, assume paid — a "fee due" banner that
     // flashes at a client who already paid is worse than a moment of nothing.
     // The backend rejects the request either way.
+    // A fee paid by bank that is still clearing counts: the client has done
+    // their part, and the inquiry goes ahead while it clears.
     const consultationPaid = paymentInfo
-        ? (paymentInfo.consultationPaid ?? !!project.consultationPaymentId)
+        ? (paymentInfo.consultationPaid ||
+              paymentInfo.consultationProcessing ||
+              (paymentInfo.consultationPaid === undefined && !!project.consultationPaymentId))
         : true;
 
     /** Opens the meeting modal, or the fee modal first when the fee is unpaid. */
@@ -518,6 +522,8 @@ export default function ClientMeetingPaymentTab({
                                         </button>
                                     )}
                                 </div>
+                            ) : paymentInfo?.lumpSumProcessing ? (
+                                <ProcessingBadge />
                             ) : (
                                 (paymentInfo?.totalAmount || 0) > 0 && (
                                     <button
@@ -604,6 +610,8 @@ export default function ClientMeetingPaymentTab({
                                                     <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-green-50 text-green-700 text-[10px] font-black uppercase border border-green-200">
                                                         <CheckCircle2 size={12} /> Paid
                                                     </span>
+                                                ) : info?.processing ? (
+                                                    <ProcessingBadge />
                                                 ) : info?.canPay ? (
                                                     <button
                                                         onClick={() => onPay(stage.id, stage.name, amount)}
@@ -696,6 +704,8 @@ export default function ClientMeetingPaymentTab({
                                                 <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-100 text-green-700 text-[10px] font-black uppercase tracking-widest border border-green-200">
                                                     <CheckCircle2 size={14} /> Paid
                                                 </span>
+                                            ) : ap.processing ? (
+                                                <ProcessingBadge />
                                             ) : ap.awaitingSignature ? (
                                                 <button
                                                     onClick={() => onViewAmendmentContract(ap.proposalId)}
@@ -743,6 +753,13 @@ export default function ClientMeetingPaymentTab({
                                                                 (s.paid ? (
                                                                     <span className="text-[9px] font-black text-green-700 bg-green-50 px-2 py-1 rounded border border-green-200 uppercase">
                                                                         Paid
+                                                                    </span>
+                                                                ) : s.processing ? (
+                                                                    <span
+                                                                        title="Bank payments usually clear in 4 business days"
+                                                                        className="text-[9px] font-black text-amber-700 bg-amber-50 px-2 py-1 rounded border border-amber-200 uppercase"
+                                                                    >
+                                                                        Processing
                                                                     </span>
                                                                 ) : (
                                                                     <button
@@ -998,5 +1015,17 @@ export default function ClientMeetingPaymentTab({
                 }}
             />
         </>
+    );
+}
+
+/** A bank payment on its way: not paid yet, and not payable again. */
+function ProcessingBadge() {
+    return (
+        <span
+            title="Bank payments usually clear in 4 business days"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-50 text-amber-700 text-[10px] font-black uppercase border border-amber-200 whitespace-nowrap"
+        >
+            <Clock size={12} /> Payment processing
+        </span>
     );
 }

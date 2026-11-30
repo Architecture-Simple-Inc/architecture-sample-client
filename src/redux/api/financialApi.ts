@@ -1,5 +1,29 @@
 import { baseApi } from "@/redux/api/baseApi";
 
+/** Money between the owner and the company is recorded, never counted as overhead. */
+export type ExpenseEntryType = "EXPENSE" | "OWNER_CONTRIBUTION" | "LOAN" | "TRANSFER";
+
+export interface OverheadExpense {
+  id: string;
+  name: string;
+  amount: number | string;
+  frequency: "monthly" | "semi-annually" | "yearly" | "one-time";
+  category: string;
+  entryType: ExpenseEntryType;
+  expenseDate: string | null;
+  vendor: string | null;
+  paymentMethod: string | null;
+  paymentStatus: "PAID" | "UNPAID";
+  paidPersonally: boolean;
+  receiptUrl: string | null;
+  /** Set when the receipt is a stored file (open it through the link endpoint). */
+  receiptPublicId: string | null;
+  receiptFileName: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface FinancialHistoryPoint {
   month: string;
   revenue: number;
@@ -58,7 +82,7 @@ export const financialApi = baseApi.injectEndpoints({
     // ═══════════════════════════════════════
     // OVERHEAD EXPENSES
     // ═══════════════════════════════════════
-    getOverheadExpenses: builder.query<any[], void>({
+    getOverheadExpenses: builder.query<OverheadExpense[], void>({
       query: () => ({ url: "/financial/overhead-expenses", method: "GET" }),
       transformResponse: (response: any) => response.data,
       providesTags: ["OverheadExpense"],
@@ -88,6 +112,32 @@ export const financialApi = baseApi.injectEndpoints({
         method: "DELETE",
       }),
       invalidatesTags: ["OverheadExpense", "FinancialOverview"],
+    }),
+
+    /** Attach a receipt (JPEG, PNG, WebP or PDF, up to 10 MB). */
+    uploadOverheadReceipt: builder.mutation<OverheadExpense, { id: string; file: File }>({
+      query: ({ id, file }) => {
+        const body = new FormData();
+        body.append("file", file);
+        return { url: `/financial/overhead-expenses/${id}/receipt`, method: "POST", body };
+      },
+      transformResponse: (response: { data: OverheadExpense }) => response.data,
+      invalidatesTags: ["OverheadExpense"],
+    }),
+
+    removeOverheadReceipt: builder.mutation<OverheadExpense, string>({
+      query: (id) => ({ url: `/financial/overhead-expenses/${id}/receipt`, method: "DELETE" }),
+      transformResponse: (response: { data: OverheadExpense }) => response.data,
+      invalidatesTags: ["OverheadExpense"],
+    }),
+
+    /** A short-lived link to the receipt; stored receipts are private. */
+    getOverheadReceiptLink: builder.query<{ url: string; fileName: string | null }, string>({
+      query: (id) => `/financial/overhead-expenses/${id}/receipt`,
+      transformResponse: (response: { data: { url: string; fileName: string | null } }) =>
+        response.data,
+      // Signed links expire in minutes: always ask for a fresh one.
+      keepUnusedDataFor: 0,
     }),
 
     // ═══════════════════════════════════════
@@ -336,6 +386,9 @@ export const {
   useCreateOverheadExpenseMutation,
   useUpdateOverheadExpenseMutation,
   useDeleteOverheadExpenseMutation,
+  useUploadOverheadReceiptMutation,
+  useRemoveOverheadReceiptMutation,
+  useLazyGetOverheadReceiptLinkQuery,
   useGetFinancialOverviewQuery,
   useGetActiveProjectsQuery,
   useGetProjectFinancialDetailsQuery,

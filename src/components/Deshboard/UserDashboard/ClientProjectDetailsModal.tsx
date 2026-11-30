@@ -3,8 +3,13 @@ import { useGetAmendmentsByProjectQuery } from "@/redux/api/amendmentApi";
 import { useGetProjectRequestByIdQuery } from "@/redux/api/adminDashboard/proposalApi";
 import {
   useGetPaymentStatusQuery,
-  useCreateCheckoutSessionMutation,
+  useCreateProjectPaymentIntentMutation,
+  useConfirmPaymentMutation,
 } from "@/redux/api/paymentApi";
+import PaymentModal from "@/components/payments/PaymentModal";
+import { usd } from "@/components/payments/stripeSetup";
+import { useAppSelector } from "@/hooks/useRedux";
+import { selectCurrentUser } from "@/redux/features/auth/authSlice";
 import {
   useGetUserBankDetailsQuery,
   useCreateRefundRequestMutation,
@@ -110,8 +115,20 @@ export default function ClientProjectDetailsModal({
 
   // The Documents tab fetches the shared folder itself now.
 
-  const [createCheckout, { isLoading: isCreatingCheckout }] =
-    useCreateCheckoutSessionMutation();
+  const [createPaymentIntent, { isLoading: isCreatingCheckout }] =
+    useCreateProjectPaymentIntentMutation();
+  const [confirmPayment] = useConfirmPaymentMutation();
+  const currentUser = useAppSelector(selectCurrentUser);
+
+  // The payment window for a phase, a lump sum or an amendment. Opens at
+  // once and fills in when the payment is ready.
+  const [payment, setPayment] = useState<{
+    title: string;
+    subtitle: string;
+    amount: number;
+    clientSecret: string | null;
+    paymentId?: string;
+  } | null>(null);
   const [createRefund, { isLoading: isSubmittingRefund }] =
     useCreateRefundRequestMutation();
   const [confirmInvoicePayment] = useConfirmInvoicePaymentMutation();
@@ -211,20 +228,33 @@ export default function ClientProjectDetailsModal({
         return;
       }
 
-      const res = await createCheckout({
+      const due = amount || paymentData?.data?.totalAmount || 0;
+      setPayment({
+        title: stageName ? `Pay ${stageName}` : "Pay the contract",
+        subtitle: project.projectName,
+        amount: due,
+        clientSecret: null,
+      });
+      const res = await createPaymentIntent({
         projectRequestId: project.id,
         proposalId: proposal.id,
         stageId: stageId || undefined,
         stageName: stageName || undefined,
-        amount: amount || paymentData?.data?.totalAmount || 0,
+        amount: due,
         paymentType: paymentData?.data?.paymentMethod || "LUMP_SUM",
         projectName: project.projectName,
       }).unwrap();
 
-      if (res.data?.checkoutUrl) {
-        window.location.href = res.data.checkoutUrl;
-      }
+      setPayment((p) =>
+        p && {
+          ...p,
+          amount: res.data.amount,
+          clientSecret: res.data.clientSecret,
+          paymentId: res.data.paymentId,
+        },
+      );
     } catch (err: any) {
+      setPayment(null);
       toast.error(err?.data?.message || "Failed to initiate payment");
     }
   };
@@ -237,7 +267,13 @@ export default function ClientProjectDetailsModal({
     serviceName?: string,
   ) => {
     try {
-      const res = await createCheckout({
+      setPayment({
+        title: serviceName ? `Pay ${serviceName}` : `Pay amendment: ${title}`,
+        subtitle: `${project.projectName} — Amendment`,
+        amount,
+        clientSecret: null,
+      });
+      const res = await createPaymentIntent({
         projectRequestId: project.id,
         proposalId: amendmentProposalId,
         // A by-phase amendment bills one service at a time.
@@ -248,12 +284,34 @@ export default function ClientProjectDetailsModal({
         projectName: `${project.projectName} — Amendment: ${title}`,
       }).unwrap();
 
-      if (res.data?.checkoutUrl) {
-        window.location.href = res.data.checkoutUrl;
-      }
+      setPayment((p) =>
+        p && {
+          ...p,
+          amount: res.data.amount,
+          clientSecret: res.data.clientSecret,
+          paymentId: res.data.paymentId,
+        },
+      );
     } catch (err: any) {
+      setPayment(null);
       toast.error(err?.data?.message || "Failed to initiate amendment payment");
     }
+  };
+
+  /**
+   * The payment went through (or, by bank, is on its way). Ask the server to
+   * check with Stripe now rather than wait for the webhook, so the phase
+   * reads Paid — or Payment processing — straight away.
+   */
+  const handlePaymentDone = async () => {
+    if (payment?.paymentId) {
+      try {
+        await confirmPayment(payment.paymentId).unwrap();
+      } catch {
+        // The webhook will still settle it.
+      }
+    }
+    refetchPayment();
   };
 
   // Opened from a contract header — the client then picks which of that
@@ -474,6 +532,20 @@ export default function ClientProjectDetailsModal({
       )}
 
       {/* Refund Flow Modals: pick phases -> bank details -> reason */}
+      <PaymentModal
+        open={Boolean(payment)}
+        onClose={() => setPayment(null)}
+        title={payment?.title ?? "Payment"}
+        subtitle={payment?.subtitle}
+        amount={payment?.amount ?? 0}
+        clientSecret={payment?.clientSecret ?? null}
+        billingEmail={currentUser?.email}
+        billingName={currentUser?.name}
+        reference={payment?.title.replace(/^Pay /, "")}
+        submitLabel={payment ? `Pay ${usd(payment.amount)}` : undefined}
+        onPaid={handlePaymentDone}
+      />
+
       <RefundPhaseSelectModal
         isOpen={phaseSelectOpen}
         onClose={resetRefundFlow}

@@ -39,6 +39,7 @@ const Promotions = lazyWithReload(() => import("@/pages/Dashboard/Promotions"));
 const PromotionEditor = lazyWithReload(() => import("@/pages/Dashboard/PromotionEditor"));
 const OfferDetails = lazyWithReload(() => import("@/pages/OfferDetails"));
 const Financials = lazyWithReload(() => import("@/pages/Dashboard/Financials"));
+const ReceiptOpener = lazyWithReload(() => import("@/pages/Dashboard/ReceiptOpener"));
 const ForgotPassword = lazyWithReload(() => import("@/pages/ForgotPassword"));
 const ResetPassword = lazyWithReload(() => import("@/pages/ResetPassword"));
 const CreatePassword = lazyWithReload(() => import("@/pages/CreatePassword"));
@@ -370,6 +371,15 @@ const routes = createBrowserRouter([
         element: (
           <SuspenseWrapper>
             <Financials />
+          </SuspenseWrapper>
+        ),
+      },
+      {
+        // Receipt links in the Financial Log land here.
+        path: "financials/receipts/:id",
+        element: (
+          <SuspenseWrapper>
+            <ReceiptOpener />
           </SuspenseWrapper>
         ),
       },

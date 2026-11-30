@@ -2,14 +2,28 @@ import { baseApi } from './baseApi';
 
 export const paymentApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    // Create a Stripe checkout session
-    createCheckoutSession: builder.mutation({
+    // Start paying a phase or a whole contract in the site's payment window
+    // (card or bank). Replaced Stripe's hosted checkout page.
+    createProjectPaymentIntent: builder.mutation<
+      {
+        success: boolean;
+        data: { paymentId: string; clientSecret: string; amount: number; description: string };
+      },
+      {
+        projectRequestId: string;
+        proposalId: string;
+        stageId?: string;
+        stageName?: string;
+        amount: number;
+        paymentType: string;
+        projectName: string;
+      }
+    >({
       query: (data) => ({
-        url: '/payments/checkout',
+        url: '/payments/intent',
         method: 'POST',
         body: data,
       }),
-      invalidatesTags: ['PaymentStatus'],
     }),
     
     // Create a PaymentIntent for consultation fee
@@ -45,7 +59,8 @@ export const paymentApi = baseApi.injectEndpoints({
       providesTags: ['PaymentStatus'],
     }),
  
-    // Confirm a payment (after redirect from Stripe)
+    // Confirm a payment as the payment window closes (or after a redirect
+    // back from Stripe), so the page does not wait on the webhook.
     confirmPayment: builder.mutation({
       query: (paymentId: string) => ({
         url: `/payments/${paymentId}/confirm`,
@@ -63,7 +78,7 @@ export const paymentApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useCreateCheckoutSessionMutation,
+  useCreateProjectPaymentIntentMutation,
   useCreateConsultationIntentMutation,
   useCreateConsultationIntentPublicMutation,
   useGetMyPaymentsQuery,

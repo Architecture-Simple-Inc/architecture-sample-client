@@ -1,94 +1,66 @@
-import React, { useState } from 'react';
-import {
-  PaymentElement,
-  useStripe,
-  useElements,
-} from '@stripe/react-stripe-js';
-import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
+import React, { useState } from "react";
+import PaymentForm, { type PaymentOutcome } from "@/components/payments/PaymentForm";
+import PaymentSuccessCard from "@/components/payments/PaymentSuccessCard";
 
 interface StripeConsultationFormProps {
-  onSuccess: (paymentIntentId: string) => void;
+  clientSecret: string;
+  amount: number;
   clientEmail: string;
+  clientName?: string;
+  /**
+   * The fee went through (or, by bank, is on its way). Called at once, so the
+   * caller can record it before anything else happens.
+   */
+  onSuccess: (paymentIntentId: string, outcome: PaymentOutcome) => void | Promise<void>;
+  /** The client is done with the thank-you card. Omit to hide its button. */
+  onDone?: () => void;
+  doneLabel?: string;
 }
 
+/**
+ * The consultation fee: card or bank, in the same payment form as the Shop
+ * and the project payments, then the thank-you card.
+ */
 const StripeConsultationForm: React.FC<StripeConsultationFormProps> = ({
-  onSuccess,
+  clientSecret,
+  amount,
   clientEmail,
+  clientName,
+  onSuccess,
+  onDone,
+  doneLabel,
 }) => {
-  const stripe = useStripe();
-  const elements = useElements();
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<PaymentOutcome | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!stripe || !elements) {
-      return;
-    }
-
-    setIsProcessing(true);
-    setErrorMessage(null);
-
-    const { error, paymentIntent } = await stripe.confirmPayment({
-      elements,
-      confirmParams: {
-        payment_method_data: {
-          billing_details: {
-            email: clientEmail
-          }
-        }
-      },
-      redirect: 'if_required',
-    });
-
-    if (error) {
-      setErrorMessage(error.message || 'An unexpected error occurred.');
-      toast.error(error.message || 'Payment failed');
-      setIsProcessing(false);
-    } else if (paymentIntent && paymentIntent.status === 'succeeded') {
-      toast.success('Consultation fee paid successfully!');
-      onSuccess(paymentIntent.id);
-      setIsProcessing(false);
-    } else {
-      setErrorMessage('Payment processing or failed.');
-      setIsProcessing(false);
-    }
-  };
+  if (outcome) {
+    return (
+      <PaymentSuccessCard
+        outcome={outcome}
+        amount={amount}
+        reference="Consultation fee"
+        doneLabel={doneLabel}
+        onDone={onDone}
+      />
+    );
+  }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="p-4 bg-white rounded-lg border shadow-sm">
-        <h3 className="text-lg font-semibold mb-4 text-slate-800">Payment Details</h3>
-        <PaymentElement />
-        {errorMessage && (
-          <div className="mt-2 text-sm text-red-600 font-medium">
-            {errorMessage}
-          </div>
-        )}
-      </div>
-
-      <Button
-        type="submit"
-        disabled={!stripe || isProcessing}
-        className="w-full cursor-pointer bg-gray-800 hover:bg-gray-900 text-white font-bold py-6 rounded-xl transition-all shadow-lg hover:shadow-blue-200"
-      >
-        {isProcessing ? (
-          <>
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            Processing Payment...
-          </>
-        ) : (
-          'Pay Consultation Fee'
-        )}
-      </Button>
-
-      <p className="text-xs text-center text-slate-500 mt-2">
-        Secure payment processed by Stripe. Your project request will be submitted after payment.
+    <div className="space-y-3">
+      <PaymentForm
+        clientSecret={clientSecret}
+        amount={amount}
+        billingEmail={clientEmail || undefined}
+        billingName={clientName}
+        submitLabel="Pay Consultation Fee"
+        onPaid={(o) => {
+          setOutcome(o);
+          void onSuccess(o.paymentIntentId, o);
+        }}
+      />
+      <p className="text-xs text-center text-slate-500">
+        Your project request will be submitted after payment.
       </p>
-    </form>
+    </div>
   );
 };
 

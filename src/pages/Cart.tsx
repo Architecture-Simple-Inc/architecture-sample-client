@@ -204,10 +204,15 @@ export default function Cart() {
     setCheckout(null);
   };
 
+  // Paid: the bag empties at once, so it can never be paid for twice. The
+  // order page follows when the buyer is done with the thank-you card.
   const handlePaid = () => {
+    dispatch(clearCart());
+  };
+
+  const showOrder = () => {
     if (!checkout) return;
     const { orderId, accessToken } = checkout;
-    dispatch(clearCart());
     setCheckout(null);
     navigate(`/shop/order/${orderId}?token=${accessToken}&placed=1`, {
       replace: true,
@@ -662,8 +667,10 @@ export default function Cart() {
       <CheckoutModal
         checkout={checkout}
         email={email.trim()}
+        name={`${firstName.trim()} ${lastName.trim()}`.trim()}
         onClose={closeCheckout}
         onPaid={handlePaid}
+        onDone={showOrder}
       />
     </div>
   );

@@ -142,7 +142,17 @@ export default function ShopExpensesDialog({
                 </span>
                 <div className="flex-1 min-w-0">
                   <p className="truncate">{r.description}</p>
-                  <p className="text-[11px] text-gray-500">{SHOP_EXPENSE_CATEGORIES[r.category] ?? r.category}</p>
+                  <p className="text-[11px] text-gray-500">
+                    {SHOP_EXPENSE_CATEGORIES[r.category] ?? r.category}
+                    {r.isStock && (
+                      <span
+                        title="Counted in Shop Cost as the items sell, not as an expense"
+                        className="text-teal-700"
+                      >
+                        {" "}· Stock for {r.products?.map((p) => p.title).join(", ")}
+                      </span>
+                    )}
+                  </p>
                 </div>
                 <span className="tabular-nums">{formatUsd(r.amount)}</span>
                 {canEdit && (
