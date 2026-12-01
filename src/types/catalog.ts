@@ -184,6 +184,12 @@ export interface StudioVideo {
   displayOrder: number;
   status?: StudioVideoStatus;
   publishedAt?: string | null;
+  /** Set while the video is on the home page hero. */
+  homeFeaturedAt?: string | null;
+  /** The frame of the video the hero shows. */
+  homeFrameUrl?: string | null;
+  /** For an upload, the second that frame was taken from. */
+  homeFrameTime?: number | null;
 }
 
 export interface StudioVideoInput {

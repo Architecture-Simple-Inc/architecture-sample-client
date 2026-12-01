@@ -178,6 +178,27 @@ export const catalogApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["StudioVideo"],
     }),
+    /** The video on the home page hero, or null. */
+    getHomeStudioVideo: builder.query<Envelope<StudioVideo | null>, void>({
+      query: () => "/catalog/studio-videos/home",
+      providesTags: [{ type: "StudioVideo", id: "HOME" }],
+    }),
+    /** Puts a video on the home page: a second of an upload, or a picture a link offers. */
+    featureStudioVideoOnHome: builder.mutation<
+      Envelope<StudioVideo>,
+      { id: string; frameTime?: number; frameUrl?: string }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/catalog/studio-videos/${id}/home`,
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["StudioVideo"],
+    }),
+    removeStudioVideoFromHome: builder.mutation<Envelope<StudioVideo>, string>({
+      query: (id) => ({ url: `/catalog/studio-videos/${id}/home`, method: "DELETE" }),
+      invalidatesTags: ["StudioVideo"],
+    }),
     removeStudioVideo: builder.mutation<Envelope<{ id: string }>, string>({
       query: (id) => ({ url: `/catalog/studio-videos/${id}`, method: "DELETE" }),
       invalidatesTags: ["StudioVideo"],
@@ -236,6 +257,9 @@ export const {
   useCreateStudioVideoMutation,
   useUpdateStudioVideoMutation,
   useRemoveStudioVideoMutation,
+  useGetHomeStudioVideoQuery,
+  useFeatureStudioVideoOnHomeMutation,
+  useRemoveStudioVideoFromHomeMutation,
   useSetStudioThumbnailMutation,
   useClearStudioThumbnailMutation,
   useReorderStudioVideosMutation,

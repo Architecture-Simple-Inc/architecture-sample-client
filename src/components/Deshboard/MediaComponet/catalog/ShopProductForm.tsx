@@ -119,7 +119,6 @@ export default function ShopProductForm({ product, onDone }: Props) {
   // The default agreement is loaded into the box once, then it is the
   // architect's to edit.
   const licensePrefilled = useRef(Boolean(product?.licenseText));
-  const [isFeatured, setIsFeatured] = useState(product?.isFeatured ?? false);
   const [status, setStatus] = useState<ProductStatus>(product?.status ?? "DRAFT");
   const [variants, setVariants] = useState<VariantRow[]>(() =>
     product?.variants.filter((v) => v.isActive).length
@@ -356,7 +355,6 @@ export default function ShopProductForm({ product, onDone }: Props) {
     shopExpenseId: isPhysical ? shopExpenseId || null : null,
     requiresLicense: licenseOn,
     licenseText: licenseOn ? licenseText.trim() || null : null,
-    isFeatured,
     ...(isPhysical
       ? {
           variants: variants.map((v) => ({
@@ -391,7 +389,6 @@ export default function ShopProductForm({ product, onDone }: Props) {
       setDescription("");
       setLicenseText("");
       licensePrefilled.current = false;
-      setIsFeatured(false);
       setVariants([newRow()]);
       setNewImages([]);
       setNewFiles([]);
@@ -756,11 +753,6 @@ export default function ShopProductForm({ product, onDone }: Props) {
           </div>
         </div>
       )}
-
-      <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-        <Checkbox checked={isFeatured} onCheckedChange={(c) => setIsFeatured(Boolean(c))} />
-        Feature this item on the home page
-      </label>
 
       {/* Images */}
       <input

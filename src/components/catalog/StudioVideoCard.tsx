@@ -11,7 +11,14 @@ import { formatDuration, resolvePlayback, videoThumbnail } from "@/lib/videoEmbe
  * button in the corner takes the player full screen, and the same button
  * brings it back to the page.
  */
-export default function StudioVideoCard({ video }: { video: StudioVideo }) {
+export default function StudioVideoCard({
+  video,
+  highlighted = false,
+}: {
+  video: StudioVideo;
+  /** Briefly marked, when the visitor arrived here for this video. */
+  highlighted?: boolean;
+}) {
   const [playing, setPlaying] = useState(false);
   const frame = useRef<HTMLDivElement | null>(null);
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -54,7 +61,12 @@ export default function StudioVideoCard({ video }: { video: StudioVideo }) {
   };
 
   return (
-    <article className="rounded-xl border border-gray-300 bg-white flex flex-col overflow-hidden">
+    <article
+      id={`studio-video-${video.id}`}
+      className={`rounded-xl border bg-white flex flex-col overflow-hidden scroll-mt-24 transition-shadow duration-500 ${
+        highlighted ? "border-black ring-2 ring-black/80 shadow-xl" : "border-gray-300"
+      }`}
+    >
       <div ref={frame} className="relative aspect-video bg-black overflow-hidden">
         {playing ? (
           playback.kind === "file" ? (
