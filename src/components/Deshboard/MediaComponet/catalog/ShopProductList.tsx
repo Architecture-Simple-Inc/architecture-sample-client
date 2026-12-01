@@ -5,7 +5,6 @@ import {
   ImageIcon,
   MoreVertical,
   Pencil,
-  Star,
   Tag,
   Trash2,
 } from "lucide-react";
@@ -74,15 +73,6 @@ export default function ShopProductList() {
     }
   };
 
-  const toggleFeatured = async (p: AdminProduct) => {
-    try {
-      await updateProduct({ id: p.id, data: { isFeatured: !p.isFeatured } }).unwrap();
-      toast.success(p.isFeatured ? "Removed from the home page." : "Featured on the home page.");
-    } catch (e) {
-      toast.error(errorMessage(e, "Could not update the item."));
-    }
-  };
-
   const remove = async (p: AdminProduct) => {
     const note =
       p.orderCount > 0
@@ -143,9 +133,6 @@ export default function ShopProductList() {
             </div>
             <div className="flex-1 min-w-0">
               <h3 className="font-semibold text-gray-600 text-sm line-clamp-1 flex items-center gap-1">
-                {p.isFeatured && (
-                  <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-400 shrink-0" />
-                )}
                 {p.title}
               </h3>
               <p className="text-xs text-gray-600">
@@ -153,7 +140,7 @@ export default function ShopProductList() {
                 {p.fulfillment === "PHYSICAL"
                   ? ` • ${p.totalInventory} in stock`
                   : ` • ${p.files.length} file${p.files.length === 1 ? "" : "s"}`}
-                {p.orderCount > 0 ? ` • ${p.orderCount} sold` : ""}
+                {p.soldCount > 0 ? ` • ${p.soldCount} sold` : ""}
               </p>
               <div className="flex gap-1 mt-1">
                 <Badge className={`text-[10px] ${STATUS_STYLE[p.status]}`}>
@@ -184,10 +171,6 @@ export default function ShopProductList() {
                       <EyeOff className="mr-2 h-4 w-4 text-orange-600" /> Deactivate
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem onClick={() => toggleFeatured(p)} className="cursor-pointer">
-                    <Star className="mr-2 h-4 w-4 text-amber-500" />
-                    {p.isFeatured ? "Unfeature" : "Feature on home page"}
-                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => remove(p)} className="text-red-600 cursor-pointer">
                     <Trash2 className="mr-2 h-4 w-4" /> Remove
                   </DropdownMenuItem>

@@ -1,10 +1,15 @@
-import { CountrySelect, StateSelect } from "@/components/Common/LocationSelects";
+import {
+  CountrySelect,
+  StateSelect,
+} from "@/components/Common/LocationSelects";
 import type { ShopAddress } from "@/types/catalog";
 import { countryCodeFor } from "@/lib/shopAddress";
 
-export const fieldLabel = "block font-mono text-[11px] uppercase tracking-wide text-gray-800 mb-1";
+// The site's own type (system sans, sentence case) — the bag used to be set in
+// an uppercase monospace face of its own, unlike every other page.
+export const fieldLabel = "block text-sm font-medium text-gray-700 mb-1";
 export const fieldInput =
-  "w-full h-9 border border-gray-500 bg-white px-2 font-mono text-xs uppercase placeholder:text-gray-400 outline-none focus:border-black";
+  "w-full h-10 rounded-md border border-gray-400 bg-white px-3 text-sm placeholder:text-gray-400 outline-none focus:border-black";
 
 /** Address, apartment, city/country, state/zip — the cart mock-up's layout. */
 export default function AddressFields({
@@ -35,7 +40,7 @@ export default function AddressFields({
       </div>
       <div>
         <label htmlFor={`${idPrefix}-line2`} className={fieldLabel}>
-          Apartment, suite, unit, etc. (optional)
+          Apartment, suite, unit, etc.
         </label>
         <input
           id={`${idPrefix}-line2`}
@@ -63,13 +68,17 @@ export default function AddressFields({
           <label htmlFor={`${idPrefix}-country`} className={fieldLabel}>
             Country
           </label>
-          <div className="font-mono text-xs [&_button]:rounded-none [&_button]:border-gray-500 [&_button]:h-9">
+          <div className="text-sm [&_button]:rounded-md [&_button]:border-gray-400 [&_button]:h-10">
             <CountrySelect
               id={`${idPrefix}-country`}
               value={value.country}
               onChange={(name) =>
                 // A new country makes the old state meaningless.
-                set({ country: name, countryCode: countryCodeFor(name), state: "" })
+                set({
+                  country: name,
+                  countryCode: countryCodeFor(name),
+                  state: "",
+                })
               }
             />
           </div>
@@ -80,7 +89,7 @@ export default function AddressFields({
           <label htmlFor={`${idPrefix}-state`} className={fieldLabel}>
             State / Province
           </label>
-          <div className="font-mono text-xs [&_button]:rounded-none [&_button]:border-gray-500 [&_button]:h-9 [&_input]:rounded-none [&_input]:border-gray-500">
+          <div className="text-sm [&_button]:rounded-md [&_button]:border-gray-400 [&_button]:h-10 [&_input]:rounded-md [&_input]:border-gray-400">
             <StateSelect
               id={`${idPrefix}-state`}
               country={value.country}

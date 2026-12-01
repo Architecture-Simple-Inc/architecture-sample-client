@@ -7,7 +7,7 @@ import { useLocation } from "react-router-dom";
  * on the previous page.
  */
 const ScrollToTop = () => {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
   // Browsers restore the previous scroll offset themselves on a Back/Forward
   // navigation, and they do it *after* React has run its effects — so the jump
@@ -26,6 +26,25 @@ const ScrollToTop = () => {
   }, []);
 
   useEffect(() => {
+    // A link to a section (/media-copyright#plan-license) lands on that
+    // section rather than the top. The page may be lazily loaded, so the
+    // target is looked for over a short while before giving up.
+    if (hash.length > 1) {
+      const id = decodeURIComponent(hash.slice(1));
+      let tries = 0;
+      let timer: ReturnType<typeof setTimeout>;
+      const seek = () => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.scrollIntoView({ block: "start" });
+        } else if (tries++ < 40) {
+          timer = setTimeout(seek, 50);
+        }
+      };
+      seek();
+      return () => clearTimeout(timer);
+    }
+
     // Only scroll if there is somewhere to scroll from. Landing on a new route
     // already at the top and calling scrollTo anyway is not a no-op on iOS:
     // Safari reads any scroll towards the top as the cue to expand its bottom
@@ -33,7 +52,7 @@ const ScrollToTop = () => {
     // produced a grey band that a reload — which never sends that cue — fixed.
     if (window.scrollY === 0) return;
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-  }, [pathname]);
+  }, [pathname, hash]);
 
   return null;
 };

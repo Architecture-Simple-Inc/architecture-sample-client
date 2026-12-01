@@ -24,6 +24,7 @@ import { ORDER_STATUS_STYLE } from "./orderStatusStyle";
 
 const STATUS_FILTERS: (ShopOrderStatus | "")[] = [
   "",
+  "PAYMENT_PROCESSING",
   "PAID",
   "SHIPPED",
   "DOWNLOADED",

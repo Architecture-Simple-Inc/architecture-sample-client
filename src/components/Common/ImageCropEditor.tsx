@@ -24,14 +24,16 @@ import {
 
 type Side = "wide" | "tall";
 
-const SIDES: {
+export interface CropSide {
   key: Side;
   label: string;
   hint: string;
   frameAspect: number;
-  /** Roughly the pixel width this screen asks of the hero. */
+  /** Roughly the pixel width this screen asks of the frame. */
   recommendedWidth: number;
-}[] = [
+}
+
+const SIDES: CropSide[] = [
   {
     key: "wide",
     label: "Desktop",
@@ -62,6 +64,11 @@ interface ImageCropEditorProps {
   /** Null clears every crop and hands the photo back to the automatic fit. */
   onSave: (crop: AssetCrop | null) => void | Promise<void>;
   isSaving?: boolean;
+  /**
+   * The two frames to crop for. Defaults to the homepage hero's; other
+   * placements (e.g. the promotion card) pass their own shapes.
+   */
+  sides?: CropSide[];
 }
 
 /**
@@ -83,6 +90,7 @@ export default function ImageCropEditor({
   initialCrop,
   onSave,
   isSaving = false,
+  sides = SIDES,
 }: ImageCropEditorProps) {
   const [side, setSide] = useState<Side>("wide");
   const [crops, setCrops] = useState<Record<Side, CropRect | null>>(() => ({
@@ -126,7 +134,7 @@ export default function ImageCropEditor({
     }
   };
 
-  const active = SIDES.find((entry) => entry.key === side)!;
+  const active = sides.find((entry) => entry.key === side)!;
   const rect = crops[side];
 
   const boxRatio = imageAspect ? boxRatioFor(active.frameAspect, imageAspect) : 1;
@@ -225,7 +233,7 @@ export default function ImageCropEditor({
         <div className="space-y-4 p-5">
           {/* Screen shape being edited. Each keeps its own box. */}
           <div className="flex items-center gap-2">
-            {SIDES.map((entry) => (
+            {sides.map((entry) => (
               <button
                 key={entry.key}
                 type="button"
@@ -336,7 +344,7 @@ export default function ImageCropEditor({
                 {deliveredWidth} × {deliveredHeight} px
               </span>
               {isSoft
-                ? `. A ${active.label.toLowerCase()} hero is around ${active.recommendedWidth} px wide, so this will be enlarged to fit and may look soft. Draw a larger box, or upload a higher-resolution photo.`
+                ? `. The ${active.label.toLowerCase()} frame is around ${active.recommendedWidth} px wide, so this will be enlarged to fit and may look soft. Draw a larger box, or upload a higher-resolution photo.`
                 : ` — enough for a ${active.label.toLowerCase()} hero.`}
             </p>
           )}

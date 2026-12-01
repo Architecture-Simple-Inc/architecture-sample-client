@@ -1,12 +1,17 @@
 import { useState } from "react";
-import { Loader2, ReceiptText, CheckCircle2 } from "lucide-react";
+import { Loader2, ReceiptText, CheckCircle2, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { formatCurrency } from "@/utils/money";
 import {
+  useConfirmInvoicePaymentMutation,
+  useCreateInvoicePaymentIntentMutation,
   useGetProjectInvoicesQuery,
-  usePayInvoiceMutation,
   type Invoice,
 } from "@/redux/api/invoiceApi";
+import PaymentModal from "@/components/payments/PaymentModal";
+import { usd } from "@/components/payments/stripeSetup";
+import { useAppSelector } from "@/hooks/useRedux";
+import { selectCurrentUser } from "@/redux/features/auth/authSlice";
 
 const TYPE_LABEL: Record<Invoice["type"], string> = {
   REIMBURSABLE_EXPENSE: "Reimbursable Expense",
@@ -36,8 +41,15 @@ export default function ClientInvoicesTab({
 }: ClientInvoicesTabProps) {
   const { data: invoices = [], isLoading } =
     useGetProjectInvoicesQuery(projectId);
-  const [payInvoice] = usePayInvoiceMutation();
+  const [startPayment] = useCreateInvoicePaymentIntentMutation();
+  const [confirmInvoicePayment] = useConfirmInvoicePaymentMutation();
+  const currentUser = useAppSelector(selectCurrentUser);
   const [payingId, setPayingId] = useState<string | null>(null);
+  // The invoice in the payment window, and the secret once it is ready.
+  const [paying, setPaying] = useState<{
+    invoice: Invoice;
+    clientSecret: string | null;
+  } | null>(null);
 
   // Cancelled invoices are withdrawn — the client owes nothing on them and
   // showing them would only raise questions about a bill that no longer exists.
@@ -45,17 +57,29 @@ export default function ClientInvoicesTab({
 
   const handlePay = async (invoice: Invoice) => {
     setPayingId(invoice.id);
+    setPaying({ invoice, clientSecret: null });
     try {
-      const { checkoutUrl } = await payInvoice({
+      const { clientSecret } = await startPayment({
         projectId,
         invoiceId: invoice.id,
       }).unwrap();
-      // Full navigation rather than a new tab: Stripe returns the client here
-      // through its own success URL, and a popup would strand that return.
-      window.location.href = checkoutUrl;
+      setPaying((p) => p && { ...p, clientSecret });
     } catch (error: any) {
-      toast.error(error?.data?.message || "Could not open the payment page");
+      setPaying(null);
+      toast.error(error?.data?.message || "Could not start the payment");
+    } finally {
       setPayingId(null);
+    }
+  };
+
+  // Settled (or, by bank, processing) straight away rather than when the
+  // webhook arrives.
+  const handlePaid = async () => {
+    if (!paying) return;
+    try {
+      await confirmInvoicePayment({ projectId, invoiceId: paying.invoice.id }).unwrap();
+    } catch {
+      // The webhook will still settle it.
     }
   };
 
@@ -89,6 +113,7 @@ export default function ClientInvoicesTab({
       <div className="space-y-3">
         {visible.map((invoice) => {
           const isPaid = invoice.status === "PAID";
+          const isProcessing = invoice.status === "PROCESSING";
           return (
             <div
               key={invoice.id}
@@ -132,6 +157,14 @@ export default function ClientInvoicesTab({
                     <CheckCircle2 className="w-3 h-3" />
                     Paid
                   </div>
+                ) : isProcessing ? (
+                  <div
+                    title="Bank payments usually clear in 4 business days"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-1 rounded-lg border border-amber-200"
+                  >
+                    <Clock className="w-3 h-3" />
+                    Payment processing
+                  </div>
                 ) : (
                   <button
                     onClick={() => handlePay(invoice)}
@@ -149,6 +182,20 @@ export default function ClientInvoicesTab({
           );
         })}
       </div>
+
+      <PaymentModal
+        open={Boolean(paying)}
+        onClose={() => setPaying(null)}
+        title={paying ? `Pay invoice: ${paying.invoice.name}` : "Pay invoice"}
+        subtitle="Invoice Payment"
+        amount={paying ? Number(paying.invoice.amount) : 0}
+        clientSecret={paying?.clientSecret ?? null}
+        billingEmail={currentUser?.email}
+        billingName={currentUser?.name}
+        reference={paying?.invoice.name}
+        submitLabel={paying ? `Pay ${usd(Number(paying.invoice.amount))}` : undefined}
+        onPaid={handlePaid}
+      />
     </div>
   );
 }

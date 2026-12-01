@@ -10,11 +10,13 @@ import {
   BarChart,
   ChevronRight,
   DollarSign,
+  FileSpreadsheet,
   ShoppingBag,
   TrendingUp,
   Users, //Archive, Loader2
   //
 } from "lucide-react";
+import type { ReactNode } from "react";
 import {
   useGetFinancialOverviewQuery,
   // useArchiveCompletedProjectsMutation,
@@ -24,6 +26,8 @@ import { useState } from "react";
 // import { toast } from "sonner";
 import { Loader } from "@/components/ui/loader";
 import ScopeSelect from "@/components/Deshboard/Finacials/ScopeSelect";
+import { FinancialLogDialog } from "@/components/Deshboard/Finacials/FinancialLogDialog";
+import { useCanDownloadFinancialLog } from "@/components/Deshboard/Finacials/financialLogAccess";
 import {
   formatCount,
   formatCurrency,
@@ -43,6 +47,8 @@ export default function FinancialOverviewTab() {
     scope,
     year: scopeYear,
   });
+  const canDownloadLog = useCanDownloadFinancialLog();
+  const [logOpen, setLogOpen] = useState(false);
   // const [archiveCompleted, { isLoading: isArchiving }] = useArchiveCompletedProjectsMutation();
   // const { data: archivedSummary } = useGetArchivedSummaryQuery();
   // const [archiveYear, setArchiveYear] = useState(new Date().getFullYear());
@@ -60,12 +66,16 @@ export default function FinancialOverviewTab() {
   };
   const overhead = overview?.overhead || {
     total: 0,
-    monthlyExpenses: 0,
-    annualExpenses: 0,
-    projectOverhead: 0,
+    expenses: 0,
+    monthsCounted: 0,
+    monthlyAverage: 0,
+    monthlyRecurring: 0,
+    laborOverhead: 0,
     categoryBreakdown: {},
     expenseCount: 0,
   };
+  // A year still in progress counts expenses up to this month only.
+  const overheadToDate = (overhead.monthsCounted ?? 12) < 12 && scope === "year";
   const revenue = overview?.revenue || {
     total: 0,
     activeProjectCount: 0,
@@ -93,10 +103,20 @@ export default function FinancialOverviewTab() {
     salesTaxCollected: 0,
     refunds: 0,
     cost: { goods: 0, processingFees: 0, expenses: 0, total: 0 },
+    stockPurchases: 0,
     profit: 0,
   };
   const shopCost = shop.cost?.total || 0;
   const hasShop = shop.orderCount > 0 || shopCost > 0;
+  // Shop Cost on the panel is what the Shop spent: cost of goods plus its own
+  // expenses. Card processing fees are a cost line of their own, so a $1 item
+  // reads as $1 rather than $1.33 — the two together are still shop.cost.total,
+  // so Total Costs and profit are unchanged.
+  const shopGoodsAndExpenses =
+    (shop.cost?.goods || 0) + (shop.cost?.expenses || 0);
+  const shopProcessing = shop.cost?.processingFees || 0;
+  const shopShipping = revenue.shopShipping ?? shop.shippingRevenue ?? 0;
+  const shopIncome = (revenue.shopRevenue ?? shop.revenue ?? 0) + shopShipping;
 
   // Reimbursables are a third cost beside labour and overhead: money laid out
   // on a client's behalf and not yet repaid. It falls back to zero on its own
@@ -106,6 +126,12 @@ export default function FinancialOverviewTab() {
 
   return (
     <div className="px-3 sm:px-6">
+      <FinancialLogDialog
+        open={logOpen}
+        onOpenChange={setLogOpen}
+        firstYear={overview?.scope?.firmStartYear}
+        defaultYear={scope === "year" ? scopeYear : undefined}
+      />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="col-span-1 md:col-span-3 border-gray-50">
           <CardHeader className="pb-2">
@@ -116,15 +142,27 @@ export default function FinancialOverviewTab() {
                   Live data from employees, expenses &amp; projects
                 </CardDescription>
               </div>
-              <ScopeSelect
-                scope={scope}
-                year={scopeYear}
-                startYear={overview?.scope?.firmStartYear}
-                onChange={(nextScope, nextYear) => {
-                  setScope(nextScope);
-                  setScopeYear(nextYear);
-                }}
-              />
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {canDownloadLog && (
+                  <button
+                    type="button"
+                    onClick={() => setLogOpen(true)}
+                    className="flex items-center gap-2 bg-gray-50 border border-gray-200 px-3 py-2 rounded-xl text-sm font-bold text-gray-700 hover:bg-gray-900 hover:text-white hover:border-gray-900 transition-colors cursor-pointer"
+                  >
+                    <FileSpreadsheet size={14} />
+                    Financial Log
+                  </button>
+                )}
+                <ScopeSelect
+                  scope={scope}
+                  year={scopeYear}
+                  startYear={overview?.scope?.firmStartYear}
+                  onChange={(nextScope, nextYear) => {
+                    setScope(nextScope);
+                    setScopeYear(nextYear);
+                  }}
+                />
+              </div>
             </div>
           </CardHeader>
           <CardContent>
@@ -287,14 +325,15 @@ export default function FinancialOverviewTab() {
                           {formatCurrency(revenue.shopRevenue ?? shop.revenue)}
                         </span>
                       </div>
-                      <div className="flex justify-between text-sm text-gray-500 pl-3 border-l-2 border-gray-200">
-                        <span>Shop Shipping</span>
-                        <span className="font-medium">
-                          {formatCurrency(
-                            revenue.shopShipping ?? shop.shippingRevenue,
-                          )}
-                        </span>
-                      </div>
+                      {/* Shipping is free now; older orders may still carry it. */}
+                      {shopShipping > 0 && (
+                        <div className="flex justify-between text-sm text-gray-500 pl-3 border-l-2 border-gray-200">
+                          <span>Shop Shipping</span>
+                          <span className="font-medium">
+                            {formatCurrency(shopShipping)}
+                          </span>
+                        </div>
+                      )}
                     </>
                   )}
                   <div className="flex justify-between text-sm font-bold pt-1 border-t border-gray-100">
@@ -328,293 +367,237 @@ export default function FinancialOverviewTab() {
                     </span>
                   </div>
                 </div>
-                <div className="pt-2">
-                  <div className="text-sm font-medium mb-1">Cost Breakdown</div>
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span>Overhead</span>
-                      <span>{formatCurrency(overhead?.total)}</span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-1.5">
-                      <div
-                        className="bg-orange-500 h-1.5 rounded-full"
-                        style={{
-                          width:
-                            (totalCosts || 0) > 0
-                              ? `${((overhead?.total || 0) / (totalCosts || 1)) * 100}%`
-                              : "0%",
-                        }}
-                      ></div>
-                    </div>
-                    <div className="flex justify-between text-xs">
-                      <span>Labor</span>
-                      <span>{formatCurrency(labor?.total)}</span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-1.5">
-                      <div
-                        className="bg-blue-500 h-1.5 rounded-full"
-                        style={{
-                          width:
-                            (totalCosts || 0) > 0
-                              ? `${((labor?.total || 0) / (totalCosts || 1)) * 100}%`
-                              : "0%",
-                        }}
-                      ></div>
-                    </div>
-
-                    {shopCost > 0 && (
-                      <>
-                        <details className="group">
-                          <summary className="flex justify-between text-xs cursor-pointer list-none marker:hidden">
-                            <span>Shop Cost</span>
-                            <span>{formatCurrency(shopCost)}</span>
-                          </summary>
-                          <div className="mt-1 space-y-1 pl-4">
-                            <div className="flex justify-between text-[11px] text-gray-500">
-                              <span>Cost of goods</span>
-                              <span>{formatCurrency(shop.cost.goods)}</span>
-                            </div>
-                            <div className="flex justify-between text-[11px] text-gray-500">
-                              <span>Payment processing</span>
-                              <span>{formatCurrency(shop.cost.processingFees)}</span>
-                            </div>
-                            <div className="flex justify-between text-[11px] text-gray-500">
-                              <span>Other shop expenses</span>
-                              <span>{formatCurrency(shop.cost.expenses)}</span>
-                            </div>
-                          </div>
-                        </details>
-                        <div className="w-full bg-gray-200 rounded-full h-1.5">
-                          <div
-                            className="bg-teal-500 h-1.5 rounded-full"
-                            style={{
-                              width:
-                                (totalCosts || 0) > 0
-                                  ? `${(shopCost / (totalCosts || 1)) * 100}%`
-                                  : "0%",
-                            }}
-                          ></div>
-                        </div>
-                      </>
-                    )}
-
-                    {/* Shown only while the firm is actually out of pocket.
-                        A reimbursable is money laid out for a client, not a
-                        cost of running the firm — it returns to zero the
-                        moment they repay, and a permanent £0 row here would
-                        suggest an expense that does not exist. */}
-                    {(reimbursable.total || 0) > 0 && (
-                      <details className="group">
-                        <summary className="flex justify-between text-xs cursor-pointer list-none marker:hidden">
-                          <span className="flex items-center gap-1">
-                            {/* <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" /> */}
-                            Reimbursables
-                          </span>
-                          <span>{formatCurrency(reimbursable.total)}</span>
-                        </summary>
-                        <div className="mt-1 space-y-1 pl-4">
-                          <div className="flex justify-between text-[11px] text-gray-500">
-                            <span>Paid on client's behalf</span>
-                            <span>{formatCurrency(reimbursable.billed)}</span>
-                          </div>
-                          <div className="flex justify-between text-[11px] text-gray-500">
-                            <span>Repaid by client</span>
-                            <span>
-                              -{formatCurrency(reimbursable.clientPaid)}
-                            </span>
-                          </div>
-                          <p className="text-[10px] text-gray-400 pt-0.5">
-                            Outstanding only — clears once the client repays.
-                          </p>
-                        </div>
-                      </details>
-                    )}
-                    {(reimbursable.total || 0) > 0 && (
-                      <div className="w-full bg-gray-200 rounded-full h-1.5">
-                        <div
-                          className="bg-purple-500 h-1.5 rounded-full"
-                          style={{
-                            width:
-                              (totalCosts || 0) > 0
-                                ? `${((reimbursable.total || 0) / (totalCosts || 1)) * 100}%`
-                                : "0%",
-                          }}
-                        ></div>
-                      </div>
-                    )}
-                  </div>
-                </div>
               </div>
 
-              {/* ─── Overhead Section ─── */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold flex items-center">
-                    <BarChart className="h-5 w-5 mr-2 text-orange-600" />
-                    Overhead
-                  </h3>
-                  <span className="text-sm font-bold text-orange-600">
-                    {formatCurrency(overhead.total)}
-                  </span>
-                </div>
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span>Monthly Overhead</span>
-                    <span className="font-medium">
-                      {formatCurrency((overhead?.total || 0) / 12)}
-                    </span>
+              {/* ─── Overhead and Labor, with the Shop beneath them ─── */}
+              <div className="lg:col-span-2 space-y-8">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  {/* ─── Overhead Section ─── */}
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold flex items-center">
+                        <BarChart className="h-5 w-5 mr-2 text-orange-600" />
+                        Overhead
+                      </h3>
+                      <span className="text-sm font-bold text-orange-600">
+                        {formatCurrency(overhead.total)}
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span>Monthly Average</span>
+                        <span className="font-medium">
+                          {formatCurrency(overhead?.monthlyAverage)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Recurring per Month</span>
+                        <span className="font-medium">
+                          {formatCurrency(overhead?.monthlyRecurring)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Expense Items</span>
+                        <span className="font-medium">
+                          {formatCount(overhead?.expenseCount)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm text-gray-500 italic text-[10px] mt-1">
+                        <span>
+                          * Each expense counts in the month it is due: one-time
+                          once, yearly once a year and monthly every month, from
+                          its date{overheadToDate ? ", up to this month" : ""}
+                        </span>
+                      </div>
+                      {/* Shown for reference. These hours are already in
+                          Labor, which counts every approved hour, so adding
+                          them to Overhead as well would charge them twice. */}
+                      <div className="flex justify-between text-sm text-gray-500 pt-1">
+                        <span>Labor Overhead</span>
+                        <span>
+                          {formatCurrency(
+                            overhead?.laborOverhead ??
+                              projectFinancials?.totalProjectOverhead,
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm text-gray-500 italic text-[10px] mt-1">
+                        <span>
+                          * Wage cost of non-billable hours booked to projects.
+                          Already part of Labor, so it is not added to Overhead
+                        </span>
+                      </div>
+                    </div>
+                    <div className="pt-2">
+                      <div className="text-sm font-medium mb-1">
+                        Overhead Breakdown
+                      </div>
+                      <div className="space-y-2">
+                        {Object.entries(
+                          (overhead.categoryBreakdown || {}) as Record<string, number>,
+                        ).map(
+                          ([category, amount]) => {
+                            const pct =
+                              overhead.expenses > 0
+                                ? (amount / overhead.expenses) * 100
+                                : 0;
+                            return (
+                              <div key={category} className="space-y-1">
+                                <div className="flex justify-between text-xs">
+                                  <span>{category}</span>
+                                  <span>{formatPercent(pct)}</span>
+                                </div>
+                                <div className="w-full bg-gray-200 rounded-full h-1.5">
+                                  <div
+                                    className="bg-orange-500 h-1.5 rounded-full"
+                                    style={{ width: `${pct}%` }}
+                                  ></div>
+                                </div>
+                              </div>
+                            );
+                          },
+                        )}
+                        {Object.keys(overhead.categoryBreakdown || {}).length ===
+                          0 && (
+                          <p className="text-xs text-gray-400">No expenses yet</p>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span>Monthly Expenses</span>
-                    <span className="font-medium">
-                      {formatCurrency(overhead?.monthlyExpenses)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span>Annual Expenses</span>
-                    <span className="font-medium">
-                      {formatCurrency(overhead?.annualExpenses)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span>Labor Overhead</span>
-                    <span className="font-medium">
-                      {formatCurrency(
-                        overhead?.laborOverhead ??
-                          projectFinancials?.totalProjectOverhead,
-                      )}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-sm text-gray-500 italic text-[10px] mt-1">
-                    <span>
-                      * Every project's own overhead cost added together — the
-                      wage cost of non-billable hours booked to a project on
-                      approved timecards, at each employee's locked rate
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span>Expense Items</span>
-                    <span className="font-medium">
-                      {formatCount(overhead?.expenseCount)}
-                    </span>
-                  </div>
-                </div>
-                <div className="pt-2">
-                  <div className="text-sm font-medium mb-1">
-                    Overhead Breakdown
-                  </div>
-                  <div className="space-y-2">
-                    {Object.entries(overhead.categoryBreakdown || {}).map(
-                      ([category, monthly]: [string, any]) => {
-                        const pct =
-                          overhead.monthlyExpenses > 0
-                            ? (monthly / overhead.monthlyExpenses) * 100
-                            : 0;
-                        return (
-                          <div key={category} className="space-y-1">
+
+                  {/* ─── Labor Section ─── */}
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold flex items-center">
+                        <Users className="h-5 w-5 mr-2 text-blue-600" />
+                        Labor
+                      </h3>
+                      <span className="text-sm font-bold text-blue-600">
+                        {formatCurrency(labor?.total)}
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span>Total Salaries (Gross)</span>
+                        <span className="font-medium">
+                          {formatCurrency(labor?.totalSalaries)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Total Taxes</span>
+                        <span className="font-medium">
+                          {formatCurrency(labor?.totalTaxes)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        {/* Headcount is whoever was paid in this window, so a past
+                            year keeps its number after someone leaves. */}
+                        <span>Employees</span>
+                        <span className="font-medium">
+                          {formatCount(labor?.employeeCount)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Avg Utilization</span>
+                        <span className="font-medium">
+                          {formatPercent(labor?.utilization)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>% of Net Revenue</span>
+                        <span className="font-medium">
+                          {formatPercent(
+                            revenue.total > 0
+                              ? (labor.total / revenue.total) * 100
+                              : 0,
+                          )}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="pt-2">
+                      <div className="text-sm font-medium mb-1">
+                        Employee Costs
+                        <span className="ml-1 text-[10px] font-normal text-gray-400">
+                          (Net Pay)
+                        </span>
+                      </div>
+                      <div className="space-y-2 max-h-40 overflow-y-auto">
+                        {(labor.employees || []).map((emp: any) => (
+                          <div key={emp.id} className="space-y-1">
                             <div className="flex justify-between text-xs">
-                              <span>{category}</span>
-                              <span>{formatPercent(pct)}</span>
+                              <span>{emp.name}</span>
+                              <span>{formatCurrency(emp.totalCost)}</span>
                             </div>
                             <div className="w-full bg-gray-200 rounded-full h-1.5">
                               <div
-                                className="bg-orange-500 h-1.5 rounded-full"
-                                style={{ width: `${pct}%` }}
+                                className="bg-blue-500 h-1.5 rounded-full"
+                                style={{
+                                  width:
+                                    labor.total > 0
+                                      ? `${(emp.totalCost / labor.total) * 100}%`
+                                      : "0%",
+                                }}
                               ></div>
                             </div>
                           </div>
-                        );
-                      },
-                    )}
-                    {Object.keys(overhead.categoryBreakdown || {}).length ===
-                      0 && (
-                      <p className="text-xs text-gray-400">No expenses yet</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* ─── Labor Section ─── */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold flex items-center">
-                    <Users className="h-5 w-5 mr-2 text-blue-600" />
-                    Labor
-                  </h3>
-                  <span className="text-sm font-bold text-blue-600">
-                    {formatCurrency(labor?.total)}
-                  </span>
-                </div>
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span>Total Salaries (Gross)</span>
-                    <span className="font-medium">
-                      {formatCurrency(labor?.totalSalaries)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span>Total Taxes</span>
-                    <span className="font-medium">
-                      {formatCurrency(labor?.totalTaxes)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    {/* Headcount is whoever was paid in this window, so a past
-                        year keeps its number after someone leaves. */}
-                    <span>Employees</span>
-                    <span className="font-medium">
-                      {formatCount(labor?.employeeCount)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span>Avg Utilization</span>
-                    <span className="font-medium">
-                      {formatPercent(labor?.utilization)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span>% of Net Revenue</span>
-                    <span className="font-medium">
-                      {formatPercent(
-                        revenue.total > 0
-                          ? (labor.total / revenue.total) * 100
-                          : 0,
-                      )}
-                    </span>
-                  </div>
-                </div>
-                <div className="pt-2">
-                  <div className="text-sm font-medium mb-1">
-                    Employee Costs
-                    <span className="ml-1 text-[10px] font-normal text-gray-400">
-                      (Net Pay)
-                    </span>
-                  </div>
-                  <div className="space-y-2 max-h-40 overflow-y-auto">
-                    {(labor.employees || []).map((emp: any) => (
-                      <div key={emp.id} className="space-y-1">
-                        <div className="flex justify-between text-xs">
-                          <span>{emp.name}</span>
-                          <span>{formatCurrency(emp.totalCost)}</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-1.5">
-                          <div
-                            className="bg-blue-500 h-1.5 rounded-full"
-                            style={{
-                              width:
-                                labor.total > 0
-                                  ? `${(emp.totalCost / labor.total) * 100}%`
-                                  : "0%",
-                            }}
-                          ></div>
-                        </div>
+                        ))}
+                        {(labor.employees || []).length === 0 && (
+                          <p className="text-xs text-gray-400">
+                            No approved timecards in this period
+                          </p>
+                        )}
                       </div>
-                    ))}
-                    {(labor.employees || []).length === 0 && (
-                      <p className="text-xs text-gray-400">
-                        No approved timecards in this period
-                      </p>
-                    )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* ─── Shop ───
+                    From Shop orders and expenses in the same period. Sales
+                    tax is held for the state: shown, never counted as
+                    revenue, cost or profit. */}
+                <div className="space-y-4 pt-6 border-t border-gray-100">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold flex items-center">
+                      <ShoppingBag className="h-5 w-5 mr-2 text-teal-600" />
+                      Shop
+                    </h3>
+                    <span className="text-xs text-gray-500">
+                      {formatCount(shop.orderCount)} order
+                      {shop.orderCount === 1 ? "" : "s"}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <ShopStat
+                      label="Shop Revenue"
+                      value={formatCurrency(shopIncome)}
+                      note={
+                        shopShipping > 0
+                          ? `incl. ${formatCurrency(shopShipping)} shipping`
+                          : "after discounts & refunds, excl. tax"
+                      }
+                    />
+                    <ShopStat
+                      label="Shop Cost"
+                      value={formatCurrency(shopGoodsAndExpenses)}
+                      note="cost of goods + Shop expenses"
+                    />
+                    <ShopStat
+                      label="Shop Profit"
+                      value={formatSignedCurrency(shop.profit)}
+                      valueClassName={
+                        shop.profit >= 0 ? "text-green-600" : "text-red-600"
+                      }
+                      note={
+                        shopProcessing > 0
+                          ? `after ${formatCurrency(shopProcessing)} card processing`
+                          : "revenue − cost"
+                      }
+                    />
+                    <ShopStat
+                      label="Sales Tax Collected"
+                      value={formatCurrency(shop.salesTaxCollected)}
+                      note="held for the state · not profit or loss"
+                    />
                   </div>
                 </div>
               </div>
@@ -720,6 +703,87 @@ export default function FinancialOverviewTab() {
                     </p>
                   </div>
                 </div>
+
+                {/* ─── Cost Breakdown ─── */}
+                <div className="pt-2">
+                  <div className="text-sm font-medium mb-1">Cost Breakdown</div>
+                  <div className="space-y-2">
+                    <CostLine
+                      label="Overhead"
+                      amount={overhead?.total || 0}
+                      total={totalCosts}
+                      barClassName="bg-orange-500"
+                    />
+                    <CostLine
+                      label="Labor"
+                      amount={labor?.total || 0}
+                      total={totalCosts}
+                      barClassName="bg-blue-500"
+                    />
+                    <CostLine
+                      label="Shop Cost"
+                      amount={shopGoodsAndExpenses}
+                      total={totalCosts}
+                      barClassName="bg-teal-500"
+                    >
+                      <div className="flex justify-between text-[11px] text-gray-500">
+                        <span>Cost of goods</span>
+                        <span>{formatCurrency(shop.cost?.goods)}</span>
+                      </div>
+                      <div className="flex justify-between text-[11px] text-gray-500">
+                        <span>Shop expenses</span>
+                        <span>{formatCurrency(shop.cost?.expenses)}</span>
+                      </div>
+                      {/* Stock is costed as it sells (in cost of goods), so
+                          the purchase itself is shown but not added. */}
+                      {(shop.stockPurchases ?? 0) > 0 && (
+                        <div className="flex justify-between text-[11px] text-gray-400 italic">
+                          <span>Stock bought (counted as it sells)</span>
+                          <span>{formatCurrency(shop.stockPurchases)}</span>
+                        </div>
+                      )}
+                    </CostLine>
+                    {/* Card fees on Shop orders. Kept apart from Shop Cost so
+                        that reads as what the goods cost. */}
+                    {shopProcessing > 0 && (
+                      <CostLine
+                        label="Payment Processing"
+                        amount={shopProcessing}
+                        total={totalCosts}
+                        barClassName="bg-cyan-500"
+                      />
+                    )}
+                    {/* Shown only while the firm is actually out of pocket.
+                        A reimbursable is money laid out for a client, not a
+                        cost of running the firm — it returns to zero the
+                        moment they repay, and a permanent $0 row here would
+                        suggest an expense that does not exist. */}
+                    {(reimbursable.total || 0) > 0 && (
+                      <CostLine
+                        label="Reimbursables"
+                        amount={reimbursable.total || 0}
+                        total={totalCosts}
+                        barClassName="bg-purple-500"
+                      >
+                        <div className="flex justify-between text-[11px] text-gray-500">
+                          <span>Paid on client's behalf</span>
+                          <span>{formatCurrency(reimbursable.billed)}</span>
+                        </div>
+                        <div className="flex justify-between text-[11px] text-gray-500">
+                          <span>Repaid by client</span>
+                          <span>-{formatCurrency(reimbursable.clientPaid)}</span>
+                        </div>
+                        <p className="text-[10px] text-gray-400 pt-0.5">
+                          Outstanding only — clears once the client repays.
+                        </p>
+                      </CostLine>
+                    )}
+                    <div className="flex justify-between text-xs font-semibold pt-1 border-t border-gray-100">
+                      <span>Total Costs</span>
+                      <span>{formatCurrency(totalCosts)}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </CardContent>
@@ -727,61 +791,6 @@ export default function FinancialOverviewTab() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-10">
-        {/* The Shop's own lines. Sales tax is held for the state: shown,
-            never counted as revenue. */}
-        {hasShop && (
-          <Card className="col-span-1 md:col-span-3 border-gray-50">
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2">
-                <ShoppingBag className="h-5 w-5 text-teal-600" /> Shop
-              </CardTitle>
-              <CardDescription>
-                From Shop orders and expenses in the same period ·{" "}
-                {formatCount(shop.orderCount)} order
-                {shop.orderCount === 1 ? "" : "s"}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
-                <div>
-                  <p className="text-xs text-gray-500">Shop Revenue</p>
-                  <p className="font-semibold">{formatCurrency(shop.revenue)}</p>
-                  <p className="text-[11px] text-gray-500">
-                    after discounts &amp; refunds, excl. tax
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-gray-500">Shipping Revenue</p>
-                  <p className="font-semibold">
-                    {formatCurrency(shop.shippingRevenue)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-gray-500">Shop Cost</p>
-                  <p className="font-semibold">{formatCurrency(shopCost)}</p>
-                  <p className="text-[11px] text-gray-500">goods, fees &amp; expenses</p>
-                </div>
-                <div>
-                  <p className="text-xs text-gray-500">Shop Profit</p>
-                  <p
-                    className={`font-semibold ${shop.profit >= 0 ? "text-green-600" : "text-red-600"}`}
-                  >
-                    {formatSignedCurrency(shop.profit)}
-                  </p>
-                  <p className="text-[11px] text-gray-500">revenue + shipping − cost</p>
-                </div>
-                <div>
-                  <p className="text-xs text-gray-500">Sales Tax Collected</p>
-                  <p className="font-semibold">
-                    {formatCurrency(shop.salesTaxCollected)}
-                  </p>
-                  <p className="text-[11px] text-gray-500">liability · not revenue</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
         <Card className="col-span-1 md:col-span-3 border-gray-50">
           <CardHeader>
             {/* No scope picker here. It drove the same `scope`/`scopeYear` as
@@ -906,6 +915,72 @@ export default function FinancialOverviewTab() {
           </CardContent>
         </Card>
       </div> */}
+    </div>
+  );
+}
+
+/** One line of the Cost Breakdown: label, amount and its share of all costs. */
+function CostLine({
+  label,
+  amount,
+  total,
+  barClassName,
+  children,
+}: {
+  label: string;
+  amount: number;
+  total: number;
+  barClassName: string;
+  /** Detail lines shown when the row is opened. */
+  children?: ReactNode;
+}) {
+  const pct = total > 0 ? Math.min((amount / total) * 100, 100) : 0;
+  return (
+    <div className="space-y-1">
+      {children ? (
+        <details className="group">
+          <summary className="flex justify-between text-xs cursor-pointer list-none marker:hidden">
+            <span className="flex items-center gap-1">
+              <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" />
+              {label}
+            </span>
+            <span>{formatCurrency(amount)}</span>
+          </summary>
+          <div className="mt-1 space-y-1 pl-4">{children}</div>
+        </details>
+      ) : (
+        <div className="flex justify-between text-xs">
+          <span>{label}</span>
+          <span>{formatCurrency(amount)}</span>
+        </div>
+      )}
+      <div className="w-full bg-gray-200 rounded-full h-1.5">
+        <div
+          className={`${barClassName} h-1.5 rounded-full`}
+          style={{ width: `${pct}%` }}
+        ></div>
+      </div>
+    </div>
+  );
+}
+
+/** One figure in the Shop panel. */
+function ShopStat({
+  label,
+  value,
+  note,
+  valueClassName = "",
+}: {
+  label: string;
+  value: string;
+  note: string;
+  valueClassName?: string;
+}) {
+  return (
+    <div className="min-w-0">
+      <p className="text-xs text-gray-500">{label}</p>
+      <p className={`text-sm font-semibold ${valueClassName}`}>{value}</p>
+      <p className="text-[11px] text-gray-500 leading-snug">{note}</p>
     </div>
   );
 }

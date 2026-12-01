@@ -17,16 +17,34 @@ import {
   useStartCheckoutMutation,
 } from "@/redux/api/shopApi";
 import type { CheckoutResult, ShopAddress, ShopQuote } from "@/types/catalog";
-import AddressFields, { fieldInput, fieldLabel } from "@/components/catalog/AddressFields";
-import { countryCodeFor, EMPTY_ADDRESS, isAddressComplete } from "@/lib/shopAddress";
+import AddressFields, {
+  fieldInput,
+  fieldLabel,
+} from "@/components/catalog/AddressFields";
+import {
+  countryCodeFor,
+  EMPTY_ADDRESS,
+  isAddressComplete,
+} from "@/lib/shopAddress";
 import CheckoutModal from "@/components/catalog/CheckoutModal";
 import { formatUsd } from "@/lib/catalogUpload";
 import { errorMessage } from "@/lib/errorMessage";
 
-const DIAL_CODES = ["+1", "+44", "+61", "+64", "+91", "+880", "+971", "+49", "+33", "+81"];
+const DIAL_CODES = [
+  "+1",
+  "+44",
+  "+61",
+  "+64",
+  "+91",
+  "+880",
+  "+971",
+  "+49",
+  "+33",
+  "+81",
+];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const sectionTitle = "font-mono text-xs uppercase tracking-wide text-black mb-3";
+const sectionTitle = "text-base font-semibold text-black mb-3";
 
 export default function Cart() {
   const navigate = useNavigate();
@@ -61,7 +79,9 @@ export default function Cart() {
   const [discountOpen, setDiscountOpen] = useState(false);
   const [discountInput, setDiscountInput] = useState("");
   const [appliedCode, setAppliedCode] = useState("");
-  const [acceptedLicenses, setAcceptedLicenses] = useState<Set<string>>(new Set());
+  const [acceptedLicenses, setAcceptedLicenses] = useState<Set<string>>(
+    new Set(),
+  );
   const [openLicense, setOpenLicense] = useState<string | null>(null);
 
   // A download-only bag has nothing to ship, so it asks only for a billing address.
@@ -72,11 +92,22 @@ export default function Cart() {
   const [quoteCart, { isLoading: quoting }] = useQuoteCartMutation();
   const [quote, setQuote] = useState<ShopQuote | null>(null);
   const lineInputs = useMemo(
-    () => items.map((i) => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity })),
+    () =>
+      items.map((i) => ({
+        productId: i.productId,
+        variantId: i.variantId,
+        quantity: i.quantity,
+      })),
     [items],
   );
   const taxKey = isAddressComplete(taxAddress)
-    ? JSON.stringify([taxAddress.line1, taxAddress.city, taxAddress.state, taxAddress.postalCode, taxAddress.countryCode])
+    ? JSON.stringify([
+        taxAddress.line1,
+        taxAddress.city,
+        taxAddress.state,
+        taxAddress.postalCode,
+        taxAddress.countryCode,
+      ])
     : "";
   const quoteSeq = useRef(0);
 
@@ -96,7 +127,8 @@ export default function Cart() {
         // Only the latest request may update the summary.
         if (seq === quoteSeq.current) setQuote(res.data);
       } catch (e) {
-        if (seq === quoteSeq.current) toast.error(errorMessage(e, "Could not update your bag."));
+        if (seq === quoteSeq.current)
+          toast.error(errorMessage(e, "Could not update your bag."));
       }
     }, 400);
     return () => clearTimeout(t);
@@ -112,7 +144,9 @@ export default function Cart() {
   }, [quote?.discountMessage, appliedCode]);
 
   const problemFor = (productId: string, variantId: string | null) =>
-    quote?.problems.find((p) => p.productId === productId && p.variantId === variantId)?.message;
+    quote?.problems.find(
+      (p) => p.productId === productId && p.variantId === variantId,
+    )?.message;
 
   const licensedLines = (quote?.lines ?? []).filter((l) => l.requiresLicense);
 
@@ -122,12 +156,18 @@ export default function Cart() {
   const [checkout, setCheckout] = useState<CheckoutResult | null>(null);
 
   const validate = (): string | null => {
-    if (!EMAIL_PATTERN.test(email.trim())) return "Enter a valid email address.";
-    if (!firstName.trim() || !lastName.trim()) return "Enter your first and last name.";
-    if (hasPhysical && !isAddressComplete(shipping)) return "Complete your shipping address.";
-    if (!isAddressComplete(billingAddress)) return "Complete your billing address.";
+    if (!EMAIL_PATTERN.test(email.trim()))
+      return "Enter a valid email address.";
+    if (!firstName.trim() || !lastName.trim())
+      return "Enter your first and last name.";
+    if (hasPhysical && !isAddressComplete(shipping))
+      return "Complete your shipping address.";
+    if (!isAddressComplete(billingAddress))
+      return "Complete your billing address.";
     if (quote?.problems.length) return quote.problems[0].message;
-    const missing = licensedLines.find((l) => !acceptedLicenses.has(l.productId));
+    const missing = licensedLines.find(
+      (l) => !acceptedLicenses.has(l.productId),
+    );
     if (missing) return `Please accept the license for "${missing.title}".`;
     return null;
   };
@@ -159,26 +199,34 @@ export default function Cart() {
 
   const closeCheckout = () => {
     // Closing without paying abandons that order; the bag stays as it was.
-    if (checkout) cancelCheckout({ id: checkout.orderId, token: checkout.accessToken });
+    if (checkout)
+      cancelCheckout({ id: checkout.orderId, token: checkout.accessToken });
     setCheckout(null);
   };
 
+  // Paid: the bag empties at once, so it can never be paid for twice. The
+  // order page follows when the buyer is done with the thank-you card.
   const handlePaid = () => {
+    dispatch(clearCart());
+  };
+
+  const showOrder = () => {
     if (!checkout) return;
     const { orderId, accessToken } = checkout;
-    dispatch(clearCart());
     setCheckout(null);
-    navigate(`/shop/order/${orderId}?token=${accessToken}&placed=1`, { replace: true });
+    navigate(`/shop/order/${orderId}?token=${accessToken}&placed=1`, {
+      replace: true,
+    });
   };
 
   // ── Empty bag ─────────────────────────────────────────────────────
   if (items.length === 0 && !checkout) {
     return (
       <div className="w-full max-w-6xl mx-auto px-4 md:px-0 py-24 text-center">
-        <p className="font-mono text-xs uppercase tracking-wide text-gray-700 mb-4">
+        <p className="text-sm text-gray-700 mb-4">
           Your bag is empty
         </p>
-        <Link to="/shop" className="font-mono text-xs uppercase underline">
+        <Link to="/shop" className="text-sm underline">
           Continue shopping
         </Link>
       </div>
@@ -197,7 +245,7 @@ export default function Cart() {
       <button
         type="button"
         onClick={() => navigate("/shop")}
-        className="flex items-center gap-1 font-mono text-[11px] uppercase text-gray-700 hover:text-black mb-4 cursor-pointer"
+        className="flex items-center gap-1 text-sm text-gray-700 hover:text-black mb-4 cursor-pointer"
       >
         <ChevronLeft className="h-4 w-4" /> Back to shop
       </button>
@@ -218,7 +266,7 @@ export default function Cart() {
               onChange={(e) => setEmail(e.target.value)}
               className={`${fieldInput} normal-case`}
             />
-            <label className="mt-3 flex items-center gap-2 font-mono text-[10px] uppercase text-gray-700 cursor-pointer">
+            <label className="mt-3 flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
               <input
                 type="checkbox"
                 checked={subscribe}
@@ -230,7 +278,9 @@ export default function Cart() {
           </section>
 
           <section>
-            <h2 className={sectionTitle}>{hasPhysical ? "Shipping address" : "Billing address"}</h2>
+            <h2 className={sectionTitle}>
+              {hasPhysical ? "Shipping address" : "Billing address"}
+            </h2>
             <div className="grid grid-cols-2 gap-3 mb-4">
               <div>
                 <label htmlFor="firstName" className={fieldLabel}>
@@ -259,9 +309,17 @@ export default function Cart() {
             </div>
 
             {hasPhysical ? (
-              <AddressFields value={shipping} onChange={setShipping} idPrefix="shipping" />
+              <AddressFields
+                value={shipping}
+                onChange={setShipping}
+                idPrefix="shipping"
+              />
             ) : (
-              <AddressFields value={billing} onChange={setBilling} idPrefix="billing" />
+              <AddressFields
+                value={billing}
+                onChange={setBilling}
+                idPrefix="billing"
+              />
             )}
 
             <div className="mt-4">
@@ -273,7 +331,7 @@ export default function Cart() {
                   aria-label="Country calling code"
                   value={dial}
                   onChange={(e) => setDial(e.target.value)}
-                  className="h-9 border border-gray-500 bg-white px-1 font-mono text-xs"
+                  className="h-10 rounded-md border border-gray-400 bg-white px-2 text-sm"
                 >
                   {DIAL_CODES.map((d) => (
                     <option key={d} value={d}>
@@ -294,7 +352,7 @@ export default function Cart() {
             </div>
 
             {hasPhysical && (
-              <label className="mt-4 flex items-center gap-2 font-mono text-[11px] uppercase text-gray-700 cursor-pointer">
+              <label className="mt-4 flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={billingSame}
@@ -309,17 +367,21 @@ export default function Cart() {
           {hasPhysical && !billingSame && (
             <section>
               <h2 className={sectionTitle}>Billing address</h2>
-              <AddressFields value={billing} onChange={setBilling} idPrefix="billing" />
+              <AddressFields
+                value={billing}
+                onChange={setBilling}
+                idPrefix="billing"
+              />
             </section>
           )}
 
           {licensedLines.length > 0 && (
             <section>
-              <h2 className={sectionTitle}>Plan license</h2>
+              <h2 className={sectionTitle}>Plan License Agreement</h2>
               <div className="space-y-3">
                 {licensedLines.map((l) => (
-                  <div key={l.productId} className="border border-gray-300 p-3">
-                    <label className="flex items-start gap-2 font-mono text-[11px] uppercase text-gray-800 cursor-pointer">
+                  <div key={l.productId} className="rounded-lg border border-gray-300 p-3">
+                    <label className="flex items-start gap-2 text-sm text-gray-800 cursor-pointer">
                       <input
                         type="checkbox"
                         className="mt-0.5 accent-black"
@@ -334,15 +396,23 @@ export default function Cart() {
                         }
                       />
                       <span>
-                        I accept the single-construction-use license for "{l.title}"
+                        I accept the single-construction-use license for "
+                        {l.title}". Acceptance of this agreement constitutes a
+                        digital signature from the purchaser.
                       </span>
                     </label>
                     <button
                       type="button"
-                      onClick={() => setOpenLicense(openLicense === l.productId ? null : l.productId)}
-                      className="mt-2 font-mono text-[10px] uppercase underline text-gray-600 cursor-pointer"
+                      onClick={() =>
+                        setOpenLicense(
+                          openLicense === l.productId ? null : l.productId,
+                        )
+                      }
+                      className="mt-2 text-xs underline text-gray-600 cursor-pointer"
                     >
-                      {openLicense === l.productId ? "Hide license" : "Read license"}
+                      {openLicense === l.productId
+                        ? "Hide license"
+                        : "Read license"}
                     </button>
                     {openLicense === l.productId && (
                       <p className="mt-2 text-xs text-gray-700 whitespace-pre-line max-h-56 overflow-y-auto">
@@ -359,13 +429,14 @@ export default function Cart() {
             type="button"
             onClick={handleCheckout}
             disabled={starting || quoting || items.length === 0}
-            className="w-full h-11 bg-gray-500 hover:bg-gray-800 text-white font-mono text-xs uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+            className="w-full h-11 rounded-lg bg-gray-500 hover:bg-gray-800 text-white text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
           >
             {starting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             Check out
           </button>
-          <p className="font-mono text-[10px] uppercase text-gray-500 -mt-6">
-            You'll enter payment details in the next step. By ordering you agree to our{" "}
+          <p className="text-xs text-gray-500 -mt-6">
+            You'll enter payment details in the next step. By ordering you agree
+            to our{" "}
             <Link to="/media-copyright" className="underline">
               Shop Policy
             </Link>
@@ -381,25 +452,56 @@ export default function Cart() {
               const problem = problemFor(item.productId, item.variantId);
               // The server's current price wins over the one saved in the bag.
               const priced = quote?.lines.find(
-                (l) => l.productId === item.productId && l.variantId === item.variantId,
+                (l) =>
+                  l.productId === item.productId &&
+                  l.variantId === item.variantId,
               );
-              const lineTotal = priced ? priced.unitPrice * item.quantity : item.price * item.quantity;
+              const lineTotal = priced
+                ? priced.unitPrice * item.quantity
+                : item.price * item.quantity;
               return (
                 <div key={item.key} className="flex gap-4">
-                  <Link to={`/shop/${item.slug}`} className="h-16 w-16 shrink-0 bg-gray-100 overflow-hidden">
+                  <Link
+                    to={`/shop/${item.slug}`}
+                    className="h-16 w-16 shrink-0 rounded-md bg-gray-100 overflow-hidden"
+                  >
                     {item.imageUrl ? (
-                      <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />
+                      <img
+                        src={item.imageUrl}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
                     ) : (
                       <span className="h-full w-full flex items-center justify-center">
                         <ImageIcon className="h-5 w-5 text-gray-300" />
                       </span>
                     )}
                   </Link>
-                  <div className="flex-1 min-w-0 font-mono text-[11px] uppercase text-gray-800">
+                  <div className="flex-1 min-w-0 text-sm text-gray-800">
                     <div className="flex justify-between gap-3">
                       <span className="truncate">{item.title}</span>
-                      <span className="tabular-nums">{formatUsd(lineTotal)}</span>
+                      <span className="tabular-nums">
+                        {priced?.promotion &&
+                          priced.regularUnitPrice > priced.unitPrice && (
+                            <span className="line-through text-gray-400 mr-1.5">
+                              {formatUsd(
+                                priced.regularUnitPrice * item.quantity,
+                              )}
+                            </span>
+                          )}
+                        {formatUsd(lineTotal)}
+                      </span>
                     </div>
+                    {priced?.promotion && (
+                      <div className="text-violet-700 normal-case">
+                        {priced.promotion.title} · {priced.promotion.summary}
+                      </div>
+                    )}
+                    {priced?.promotionNote && (
+                      <div className="text-gray-500 normal-case">
+                        {priced.promotionNote}
+                      </div>
+                    )}
                     {item.size && (
                       <div className="flex justify-between text-gray-600">
                         <span>Size</span>
@@ -419,19 +521,33 @@ export default function Cart() {
                           type="button"
                           aria-label="Increase quantity"
                           disabled={item.quantity >= MAX_LINE_QUANTITY}
-                          onClick={() => dispatch(setQuantity({ key: item.key, quantity: item.quantity + 1 }))}
+                          onClick={() =>
+                            dispatch(
+                              setQuantity({
+                                key: item.key,
+                                quantity: item.quantity + 1,
+                              }),
+                            )
+                          }
                           className="disabled:opacity-30 cursor-pointer"
                         >
                           <Plus className="h-3 w-3" />
                         </button>
-                        <span className="tabular-nums w-4 text-center">{item.quantity}</span>
+                        <span className="tabular-nums w-4 text-center">
+                          {item.quantity}
+                        </span>
                         <button
                           type="button"
                           aria-label="Decrease quantity"
                           onClick={() =>
                             item.quantity <= 1
                               ? dispatch(removeFromCart(item.key))
-                              : dispatch(setQuantity({ key: item.key, quantity: item.quantity - 1 }))
+                              : dispatch(
+                                  setQuantity({
+                                    key: item.key,
+                                    quantity: item.quantity - 1,
+                                  }),
+                                )
                           }
                           className="cursor-pointer"
                         >
@@ -442,25 +558,47 @@ export default function Cart() {
                     <button
                       type="button"
                       onClick={() => dispatch(removeFromCart(item.key))}
-                      className="mt-1 text-[10px] underline text-gray-500 hover:text-black cursor-pointer"
+                      className="mt-1 text-xs underline text-gray-500 hover:text-black cursor-pointer"
                     >
                       Remove
                     </button>
-                    {problem && <p className="mt-1 text-red-600 normal-case">{problem}</p>}
+                    {problem && (
+                      <p className="mt-1 text-red-600 normal-case">{problem}</p>
+                    )}
                   </div>
                 </div>
               );
             })}
           </div>
 
-          <div className="mt-8 space-y-2 font-mono text-[11px] uppercase text-gray-800">
-            <Row label="Subtotal" value={quote ? formatUsd(quote.subtotal) : "—"} />
+          <div className="mt-8 space-y-2 text-sm text-gray-800">
+            <Row
+              label="Subtotal"
+              value={quote ? formatUsd(quote.subtotal) : "—"}
+            />
             {quote && quote.discount > 0 && (
-              <Row label={`Discount (${quote.discountCode})`} value={`−${formatUsd(quote.discount)}`} />
+              <Row
+                label={`Discount (${quote.discountCode})`}
+                value={`−${formatUsd(quote.discount)}`}
+              />
+            )}
+            {quote && quote.promotionDiscount > 0 && (
+              <div className="text-violet-700 normal-case">
+                You save {formatUsd(quote.promotionDiscount)} with promotional
+                pricing (included above).
+              </div>
             )}
             <Row
               label="Shipping"
-              value={!hasPhysical ? "Not required" : quote ? formatUsd(quote.shipping) : "—"}
+              value={
+                !hasPhysical
+                  ? "Not required"
+                  : quote
+                    ? quote.shipping > 0
+                      ? formatUsd(quote.shipping)
+                      : "Free"
+                    : "—"
+              }
             />
             <Row label="Taxes" value={taxLabel} />
             <div className="pt-3">
@@ -471,14 +609,14 @@ export default function Cart() {
               />
             </div>
             {quoting && (
-              <p className="flex items-center gap-1 text-[10px] text-gray-500">
+              <p className="flex items-center gap-1 text-xs text-gray-500">
                 <Loader2 className="h-3 w-3 animate-spin" /> Updating…
               </p>
             )}
           </div>
 
           {/* Discount code */}
-          <div className="mt-4 font-mono text-[10px] uppercase">
+          <div className="mt-4 text-sm">
             {appliedCode ? (
               <p className="text-gray-700">
                 Code {appliedCode} applied ·{" "}
@@ -494,20 +632,21 @@ export default function Cart() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (discountInput.trim()) setAppliedCode(discountInput.trim().toUpperCase());
+                  if (discountInput.trim())
+                    setAppliedCode(discountInput.trim().toUpperCase());
                 }}
                 className="flex gap-2 max-w-xs"
               >
                 <input
-                  aria-label="Discount code"
+                  aria-label="Discount Code"
                   value={discountInput}
                   onChange={(e) => setDiscountInput(e.target.value)}
-                  placeholder="Discount code"
+                  placeholder="Discount Code"
                   className={fieldInput}
                 />
                 <button
                   type="submit"
-                  className="h-9 px-3 border border-gray-500 hover:bg-black hover:text-white cursor-pointer"
+                  className="h-10 px-4 rounded-md border border-gray-400 text-sm hover:bg-black hover:text-white cursor-pointer"
                 >
                   Apply
                 </button>
@@ -518,7 +657,7 @@ export default function Cart() {
                 onClick={() => setDiscountOpen(true)}
                 className="underline text-gray-600 hover:text-black cursor-pointer"
               >
-                Discount code
+                Discount Code
               </button>
             )}
           </div>
@@ -528,16 +667,28 @@ export default function Cart() {
       <CheckoutModal
         checkout={checkout}
         email={email.trim()}
+        name={`${firstName.trim()} ${lastName.trim()}`.trim()}
         onClose={closeCheckout}
         onPaid={handlePaid}
+        onDone={showOrder}
       />
     </div>
   );
 }
 
-function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+function Row({
+  label,
+  value,
+  strong = false,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
   return (
-    <div className={`flex justify-between gap-4 ${strong ? "font-semibold text-black" : ""}`}>
+    <div
+      className={`flex justify-between gap-4 ${strong ? "font-semibold text-black" : ""}`}
+    >
       <span>{label}</span>
       <span className="tabular-nums text-right">{value}</span>
     </div>

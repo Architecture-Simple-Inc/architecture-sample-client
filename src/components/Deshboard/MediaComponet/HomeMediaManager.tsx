@@ -9,7 +9,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  ArrowLeft,
   CheckCircle,
+  ImageIcon,
   Loader2,
   Pencil,
   Plus,
@@ -23,14 +25,23 @@ import {
   useUpdateMediaMutation,
 } from "@/redux/features/Media/mediaApi";
 import EditMediaModal from "./EditMediaModal";
+import StudioFramePicker, { type FrameChoice } from "./StudioFramePicker";
 import { useCanEdit } from "@/hooks/useDashboardAccess";
+import {
+  useFeatureStudioVideoOnHomeMutation,
+  useGetAdminStudioVideosQuery,
+  useRemoveStudioVideoFromHomeMutation,
+} from "@/redux/api/catalogApi";
+import { VIDEO_CATEGORY_LABELS, type StudioVideo } from "@/types/catalog";
+import { videoThumbnail } from "@/lib/videoEmbed";
 
-// Only Portfolio media can be featured on the home hero. World Project was
-// retired with the Catalog; Shop items are featured from the Shop list instead
-// and appear as a card over the hero.
-type MediaFilterType = "PORTFOLIO";
+// What can lead the home hero: a Portfolio project, or a From the Studio
+// video shown by a frame of it. A studio video, while there is one, is what
+// the hero shows.
+type MediaFilterType = "STUDIO" | "PORTFOLIO";
 
 const MEDIA_TYPE_OPTIONS: { label: string; value: MediaFilterType }[] = [
+  { label: "From the Studio", value: "STUDIO" },
   { label: "Portfolio", value: "PORTFOLIO" },
 ];
 
@@ -49,18 +60,65 @@ export default function HomeMediaManager() {
   const [isEditOpen, setIsEditOpen] = useState(false);
 
   // Dialog state
-  const [selectedMediaType, setSelectedMediaType] = useState<MediaFilterType>("PORTFOLIO");
+  const [selectedMediaType, setSelectedMediaType] = useState<MediaFilterType>("STUDIO");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  // A studio video chosen in the dialog, and the frame chosen from it.
+  const [selectedVideo, setSelectedVideo] = useState<StudioVideo | null>(null);
+  const [frame, setFrame] = useState<FrameChoice>({});
 
   /** The featured item awaiting removal confirmation, kept so it can be named. */
   const [removeTarget, setRemoveTarget] = useState<any | null>(null);
 
   // Fetch media by type for the dialog dropdown
   const { data: filteredMediaResponse, isLoading: isFetchingFiltered } = useGetAllMediaAdminQuery(
-    { type: selectedMediaType },
-    { skip: !isDialogOpen }
+    { type: "PORTFOLIO" },
+    { skip: !isDialogOpen || selectedMediaType !== "PORTFOLIO" }
   );
+
+  // Studio videos: every one, to find the one on the home page; published
+  // ones are what the dialog offers.
+  const { data: studioResponse, isLoading: isFetchingStudio } = useGetAdminStudioVideosQuery();
+  const studioVideos = studioResponse?.data ?? [];
+  const homeVideo = studioVideos.find((v) => v.homeFeaturedAt) ?? null;
+  const [featureVideo, { isLoading: isFeaturingVideo }] = useFeatureStudioVideoOnHomeMutation();
+  const [unfeatureVideo, { isLoading: isUnfeaturingVideo }] = useRemoveStudioVideoFromHomeMutation();
+  const studioChoices = studioVideos
+    .filter((v) => v.status === "PUBLISHED")
+    .filter((v) => v.title.toLowerCase().includes(searchQuery.toLowerCase()));
+
+  const openDialog = (type: MediaFilterType = "STUDIO", video: StudioVideo | null = null) => {
+    setSelectedMediaType(type);
+    setSelectedProjectId(null);
+    setSearchQuery("");
+    setSelectedVideo(video);
+    setFrame(
+      video
+        ? video.source === "UPLOAD"
+          ? { frameTime: video.homeFrameTime ?? undefined }
+          : { frameUrl: video.homeFrameUrl ?? undefined }
+        : {},
+    );
+    setIsDialogOpen(true);
+  };
+
+  const handleFeatureVideo = async () => {
+    if (!selectedVideo) return;
+    try {
+      await featureVideo({ id: selectedVideo.id, ...frame }).unwrap();
+      toast.success("Video is on the home page.");
+      setIsDialogOpen(false);
+      setSelectedVideo(null);
+    } catch (error) {
+      toast.error(
+        (error as { data?: { message?: string } })?.data?.message || "Failed to feature the video",
+      );
+    }
+  };
+
+  const frameChosen =
+    selectedVideo &&
+    (selectedVideo.source === "UPLOAD" ? frame.frameTime !== undefined : !!frame.frameUrl);
 
   const allMedia = allMediaResponse?.data || [];
   const featuredItems = allMedia.filter((item: any) => item.isFeatured);
@@ -81,7 +139,14 @@ export default function HomeMediaManager() {
   const handleSetFeatured = async (id: string) => {
     try {
       await updateMedia({ id, data: { isFeatured: true } }).unwrap();
-      toast.success("Project added to home page!");
+      // The newest choice leads the hero, and a studio video would otherwise
+      // keep it; so adding a project takes the video off.
+      if (homeVideo) {
+        await unfeatureVideo(homeVideo.id).unwrap();
+        toast.success(`Project added to home page, in place of "${homeVideo.title}".`);
+      } else {
+        toast.success("Project added to home page!");
+      }
       setIsDialogOpen(false);
       setSelectedProjectId(null);
       setSearchQuery("");
@@ -93,10 +158,14 @@ export default function HomeMediaManager() {
   const confirmRemoveFromHome = async () => {
     if (!removeTarget) return;
     try {
-      await updateMedia({
-        id: removeTarget.id,
-        data: { isFeatured: false },
-      }).unwrap();
+      if (removeTarget.kind === "studio") {
+        await unfeatureVideo(removeTarget.id).unwrap();
+      } else {
+        await updateMedia({
+          id: removeTarget.id,
+          data: { isFeatured: false },
+        }).unwrap();
+      }
       toast.success("Removed from home page");
       setRemoveTarget(null);
     } catch (error: any) {
@@ -116,6 +185,7 @@ export default function HomeMediaManager() {
       case "NEWS": return "Newsfeed";
       case "PORTFOLIO": return "Portfolio";
       case "HOME_HERO": return "Home Hero";
+      case "STUDIO": return "From the Studio";
       default: return contentType;
     }
   };
@@ -150,11 +220,7 @@ export default function HomeMediaManager() {
           {canEdit && isEditMode && (
             <Button
               size="sm"
-              onClick={() => {
-                setIsDialogOpen(true);
-                setSelectedProjectId(null);
-                setSearchQuery("");
-              }}
+              onClick={() => openDialog()}
               className="h-8 gap-1 bg-black text-white hover:bg-gray-800 cursor-pointer"
             >
               <Plus size={14} />
@@ -167,9 +233,9 @@ export default function HomeMediaManager() {
       <CardContent className="pt-6">
         {/* Current Featured Projects */}
         <div className="space-y-3">
-          {isFetchingAll ? (
+          {isFetchingAll || isFetchingStudio ? (
             <p className="text-center text-xs text-gray-500 py-4">Loading home content...</p>
-          ) : sortedFeatured.length === 0 ? (
+          ) : sortedFeatured.length === 0 && !homeVideo ? (
             <div className="text-center py-8 border-2 border-dashed border-gray-100 rounded-lg">
               <p className="text-sm text-gray-400">No projects featured on the home page yet</p>
               {/* The other way into the add dialog, so it needs the same gate
@@ -180,7 +246,7 @@ export default function HomeMediaManager() {
                   variant="link"
                   onClick={() => {
                     setIsEditMode(true);
-                    setIsDialogOpen(true);
+                    openDialog();
                   }}
                   className="text-blue-600 mt-2 cursor-pointer"
                 >
@@ -191,8 +257,61 @@ export default function HomeMediaManager() {
           ) : (
             <>
               <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                Current Featured Projects
+                On the Home Page
               </h3>
+              {homeVideo && (
+                <div className="flex items-center gap-3 p-3 rounded-lg border bg-blue-50 border-blue-200">
+                  <div className="w-16 h-12 rounded bg-gray-900 overflow-hidden flex-shrink-0">
+                    {homeVideo.homeFrameUrl ? (
+                      <img src={homeVideo.homeFrameUrl} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ImageIcon className="h-4 w-4 text-gray-500" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-sm font-semibold text-gray-700 truncate">{homeVideo.title}</h4>
+                      <span className="text-[8px] bg-blue-600 text-white px-1.5 py-0.5 rounded">LIVE</span>
+                      <span className="text-[8px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                        From the Studio
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-gray-500 truncate">
+                      {homeVideo.status === "PUBLISHED"
+                        ? `${VIDEO_CATEGORY_LABELS[homeVideo.category]} • shown on the home page with the frame you chose`
+                        : "Not published, so the home page is showing the projects below instead"}
+                    </p>
+                  </div>
+                  {isEditMode && (
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        title="Change the frame"
+                        className="h-7 w-7 p-0 text-blue-600 hover:bg-blue-100 cursor-pointer"
+                        onClick={() => openDialog("STUDIO", homeVideo)}
+                      >
+                        <Pencil size={14} />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0 text-red-600 hover:bg-red-50 cursor-pointer"
+                        onClick={() => setRemoveTarget({ ...homeVideo, kind: "studio" })}
+                      >
+                        <Trash2 size={14} />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {homeVideo?.status === "PUBLISHED" && sortedFeatured.length > 0 && (
+                <p className="text-[11px] text-gray-500">
+                  The projects below come back when the studio video is removed.
+                </p>
+              )}
               {sortedFeatured.map((item: any) => (
                 <div
                   key={item.id}
@@ -271,6 +390,9 @@ export default function HomeMediaManager() {
                   onChange={(e) => {
                     setSelectedMediaType(e.target.value as MediaFilterType);
                     setSelectedProjectId(null);
+                    setSelectedVideo(null);
+                    setFrame({});
+                    setSearchQuery("");
                   }}
                   className="w-full p-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                 >
@@ -281,11 +403,36 @@ export default function HomeMediaManager() {
               </div>
             </div>
 
+            {selectedMediaType === "STUDIO" && selectedVideo ? (
+              /* Step two for a video: the frame the home page shows. */
+              <div className="flex-1 overflow-y-auto space-y-3 scrollbar-hide">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedVideo(null);
+                    setFrame({});
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs text-gray-600 hover:text-gray-900 cursor-pointer"
+                >
+                  <ArrowLeft size={14} /> Choose another video
+                </button>
+                <div>
+                  <p className="text-sm font-semibold text-gray-800">{selectedVideo.title}</p>
+                  <p className="text-xs text-gray-500">Choose the frame to show on the home page</p>
+                </div>
+                <StudioFramePicker video={selectedVideo} value={frame} onChange={setFrame} />
+              </div>
+            ) : (
+            <>
             {/* Search Bar */}
             <div className="relative">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <Input
-                placeholder={`Search ${getTypeLabel(selectedMediaType)} projects...`}
+                placeholder={
+                  selectedMediaType === "STUDIO"
+                    ? "Search From the Studio videos..."
+                    : `Search ${getTypeLabel(selectedMediaType)} projects...`
+                }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9 border-gray-300"
@@ -302,7 +449,53 @@ export default function HomeMediaManager() {
 
             {/* Project List */}
             <div className="flex-1 overflow-y-auto space-y-2 border border-gray-200 rounded-lg p-2 min-h-[200px] max-h-[350px]">
-              {isFetchingFiltered ? (
+              {selectedMediaType === "STUDIO" ? (
+                isFetchingStudio ? (
+                  <div className="flex justify-center items-center h-32">
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                  </div>
+                ) : studioChoices.length === 0 ? (
+                  <p className="text-center text-sm text-gray-400 py-8">
+                    No published From the Studio videos found
+                  </p>
+                ) : (
+                  studioChoices.map((video) => {
+                    const thumb = videoThumbnail(video);
+                    return (
+                      <div
+                        key={video.id}
+                        onClick={() => openDialog("STUDIO", video)}
+                        className="flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all border border-transparent hover:bg-gray-50"
+                      >
+                        <div className="w-14 h-10 rounded bg-gray-900 overflow-hidden flex-shrink-0">
+                          {thumb ? (
+                            <img src={thumb} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <ImageIcon className="h-3.5 w-3.5 text-gray-500" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-medium text-gray-800 truncate">{video.title}</p>
+                            {video.homeFeaturedAt && (
+                              <span className="text-[8px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded flex-shrink-0">
+                                On Home Page
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[10px] text-gray-500">
+                            {VIDEO_CATEGORY_LABELS[video.category]} •{" "}
+                            {video.source === "UPLOAD" ? "Uploaded video" : "Linked video"}
+                          </p>
+                        </div>
+                        <span className="text-[11px] text-blue-600 flex-shrink-0">Choose frame →</span>
+                      </div>
+                    );
+                  })
+                )
+              ) : isFetchingFiltered ? (
                 <div className="flex justify-center items-center h-32">
                   <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
                 </div>
@@ -352,6 +545,8 @@ export default function HomeMediaManager() {
                 ))
               )}
             </div>
+            </>
+            )}
 
             {/* Action button */}
             <div className="flex justify-end gap-3 pt-2 ">
@@ -362,13 +557,23 @@ export default function HomeMediaManager() {
               >
                 Cancel
               </Button>
-              <Button
-                onClick={() => selectedProjectId && handleSetFeatured(selectedProjectId)}
-                disabled={!selectedProjectId}
-                className="bg-blue-600 hover:bg-blue-700 text-white cursor-pointer disabled:opacity-50"
-              >
-                Update
-              </Button>
+              {selectedMediaType === "STUDIO" ? (
+                <Button
+                  onClick={handleFeatureVideo}
+                  disabled={!frameChosen || isFeaturingVideo}
+                  className="bg-blue-600 hover:bg-blue-700 text-white cursor-pointer disabled:opacity-50"
+                >
+                  {isFeaturingVideo ? "Saving…" : "Update"}
+                </Button>
+              ) : (
+                <Button
+                  onClick={() => selectedProjectId && handleSetFeatured(selectedProjectId)}
+                  disabled={!selectedProjectId}
+                  className="bg-blue-600 hover:bg-blue-700 text-white cursor-pointer disabled:opacity-50"
+                >
+                  Update
+                </Button>
+              )}
             </div>
           </div>
         </DialogContent>
@@ -389,8 +594,10 @@ export default function HomeMediaManager() {
               <span className="font-semibold text-gray-700">
                 {removeTarget?.title}
               </span>{" "}
-              will stop appearing in the hero section. The project itself is not
-              deleted — you can feature it again at any time.
+              will stop appearing in the hero section.{" "}
+              {removeTarget?.kind === "studio"
+                ? "The video stays on From the Studio — you can put it back at any time."
+                : "The project itself is not deleted — you can feature it again at any time."}
             </p>
           </DialogHeader>
 
@@ -404,10 +611,10 @@ export default function HomeMediaManager() {
             </button>
             <button
               onClick={confirmRemoveFromHome}
-              disabled={isSavingFeatured}
+              disabled={isSavingFeatured || isUnfeaturingVideo}
               className="flex-1 px-4 py-2.5 cursor-pointer text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-md transition-colors disabled:opacity-50 flex items-center justify-center"
             >
-              {isSavingFeatured ? (
+              {isSavingFeatured || isUnfeaturingVideo ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 "Remove"

@@ -60,8 +60,19 @@ export interface AdminProduct {
   images: (ProductImage & { publicId: string; order: number })[];
   variants: AdminProductVariant[];
   files: AdminProductFile[];
+  /** Order lines of any status — whether removing it has history to keep. */
   orderCount: number;
+  /** Units on paid orders. */
+  soldCount: number;
   totalInventory: number;
+  /** The Shop expense that bought the stock; the unit cost comes from it. */
+  shopExpense: {
+    id: string;
+    date: string;
+    category: string;
+    description: string;
+    amount: number;
+  } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -91,6 +102,31 @@ export interface PublicProduct {
   colors: string[];
   inStock: boolean;
   createdAt: string;
+  /** The live Shop promotion while it has units at the offer price. */
+  promotion: ProductPromotion | null;
+}
+
+/** A Shop promotion as the storefront shows it. Checkout decides the charge. */
+export interface ProductPromotion {
+  code: string;
+  title: string;
+  summary: string;
+  regularPrice: number;
+  promotionalPrice: number;
+  endsAt: string | null;
+  limitedQuantity: boolean;
+  allowCodeStacking: boolean;
+  termsText: string;
+  termsVersion: number | null;
+  detailsUrl: string;
+}
+
+/** The promotion an order line was bought under, frozen at purchase. */
+export interface OrderLinePromotion {
+  code: string | null;
+  regularUnitPrice: number | null;
+  discount: number;
+  termsText: string | null;
 }
 
 export interface ProductVariantInput {
@@ -109,6 +145,8 @@ export interface ProductInput {
   fulfillment?: ProductFulfillment;
   price: number;
   unitCost?: number;
+  /** Physical items: the Shop expense that bought the stock. */
+  shopExpenseId?: string | null;
   status?: ProductStatus;
   requiresLicense?: boolean;
   licenseText?: string | null;
@@ -146,6 +184,12 @@ export interface StudioVideo {
   displayOrder: number;
   status?: StudioVideoStatus;
   publishedAt?: string | null;
+  /** Set while the video is on the home page hero. */
+  homeFeaturedAt?: string | null;
+  /** The frame of the video the hero shows. */
+  homeFrameUrl?: string | null;
+  /** For an upload, the second that frame was taken from. */
+  homeFrameTime?: number | null;
 }
 
 export interface StudioVideoInput {
@@ -204,10 +248,20 @@ export interface QuoteLine {
   color: string | null;
   imageUrl: string | null;
   unitPrice: number;
+  regularUnitPrice: number;
   quantity: number;
   lineTotal: number;
   requiresLicense: boolean;
   licenseText: string | null;
+  promotion: {
+    code: string;
+    title: string;
+    summary: string;
+    termsText: string;
+    allowCodeStacking: boolean;
+  } | null;
+  /** Why a live promotion did not apply to this line. */
+  promotionNote: string | null;
 }
 
 export interface ShopQuote {
@@ -215,6 +269,8 @@ export interface ShopQuote {
   problems: { productId: string; variantId: string | null; message: string }[];
   subtotal: number;
   discount: number;
+  /** Savings already included in the line prices. */
+  promotionDiscount: number;
   discountCode: string | null;
   discountMessage: string | null;
   shipping: number;
@@ -247,6 +303,8 @@ export interface CheckoutResult extends ShopQuote {
 
 export type ShopOrderStatus =
   | "PENDING_PAYMENT"
+  /** Paid by bank and still clearing (about 4 business days). */
+  | "PAYMENT_PROCESSING"
   | "PAID"
   | "SHIPPED"
   | "DOWNLOADED"
@@ -256,6 +314,7 @@ export type ShopOrderStatus =
 
 export const ORDER_STATUS_LABELS: Record<ShopOrderStatus, string> = {
   PENDING_PAYMENT: "Awaiting payment",
+  PAYMENT_PROCESSING: "Bank payment processing",
   PAID: "Paid",
   SHIPPED: "Shipped",
   DOWNLOADED: "Downloaded",
@@ -274,6 +333,7 @@ export interface ShopOrderItem {
   unitPrice: number;
   quantity: number;
   lineTotal: number;
+  promotion: OrderLinePromotion | null;
   slug: string | null;
   imageUrl: string | null;
   licenseText: string | null;
@@ -295,6 +355,7 @@ export interface ShopOrder {
   subtotal: number;
   discount: number;
   discountCode: string | null;
+  promotionDiscount: number;
   shipping: number;
   tax: number;
   total: number;
@@ -359,6 +420,7 @@ export interface AdminShopOrderItem {
   lineSubtotal: number;
   lineDiscount: number;
   lineTax: number;
+  promotion: OrderLinePromotion | null;
   licenseAcceptedAt: string | null;
   downloadCount: number;
   firstDownloadedAt: string | null;
@@ -379,6 +441,7 @@ export interface AdminShopOrder {
   subtotal: number;
   discount: number;
   discountCode: string | null;
+  promotionDiscount: number;
   shipping: number;
   tax: number;
   total: number;
@@ -410,6 +473,8 @@ export interface ShopFinancials {
   orderCount: number;
   grossSales: number;
   discounts: number;
+  /** Shop promotion savings, already reflected in sales (informational). */
+  promotionDiscounts: number;
   refunds: number;
   revenue: number;
   shippingRevenue: number;
@@ -461,4 +526,29 @@ export interface ShopExpense {
   description: string;
   amount: number;
   createdBy?: { name: string | null; email: string } | null;
+  /** Products whose stock this expense bought. */
+  products?: { id: string; title: string }[];
+  /**
+   * Linked to a product: stock, counted in Shop Cost as the items sell
+   * rather than as an expense.
+   */
+  isStock?: boolean;
+}
+
+/** A Shop expense offered as a product's stock purchase. */
+export interface StockExpenseOption {
+  id: string;
+  date: string;
+  category: string;
+  description: string;
+  amount: number;
+  products: { id: string; title: string }[];
+}
+
+/** The plan agreement new plans start from. */
+export interface PlanLicenseDefault {
+  text: string;
+  /** The architect saved their own version as the default. */
+  isCustom: boolean;
+  standardText: string;
 }

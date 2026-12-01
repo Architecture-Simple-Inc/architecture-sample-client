@@ -522,6 +522,13 @@ export default function ContractsTab({ project }: ContractsTabProps) {
                     <span className="font-medium text-gray-600">
                       ${Number(proposal.totalAmount || 0).toLocaleString()}
                     </span>
+                    {Number((proposal as any).promotionDiscount || 0) > 0 && (
+                      <span className="text-violet-700">
+                        incl. −$
+                        {Number((proposal as any).promotionDiscount).toLocaleString()}{" "}
+                        {(proposal as any).promotionIdentifier || "promotion"}
+                      </span>
+                    )}
                   </div>
 
                   {/* Services preview */}

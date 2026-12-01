@@ -17,6 +17,7 @@ const TYPE_LABEL: Record<Invoice["type"], string> = {
 
 const STATUS_STYLE: Record<Invoice["status"], string> = {
   SENT: "bg-amber-100 text-amber-800",
+  PROCESSING: "bg-sky-100 text-sky-800",
   PAID: "bg-green-100 text-green-800",
   CANCELLED: "bg-gray-100 text-gray-500",
 };
@@ -65,9 +66,12 @@ export default function InvoiceList({ projectId, canEdit }: InvoiceListProps) {
       {invoices.map((invoice) => {
         // A paid invoice is locked to everyone but a Super Admin: cancelling
         // it reverses money already received.
+        // A bank payment on its way cannot be called back, so nobody cancels
+        // the invoice until it clears or fails.
         const canCancel =
           canEdit &&
           invoice.status !== "CANCELLED" &&
+          invoice.status !== "PROCESSING" &&
           (invoice.status !== "PAID" || isSuperAdmin);
 
         return (

@@ -6,6 +6,10 @@ import { baseApi } from "./baseApi";
 // tagTypes: ["User", "Project"],
 
 export interface ProjectRequestPayload {
+  /** Set when submitting under an architectural promotion (?promo=CODE). */
+  promotionCode?: string;
+  promotionTermsVersion?: number;
+  promotionTermsAccepted?: boolean;
   clientFirstName: string;
   clientMiddleName?: string;
   clientLastName: string;
@@ -199,6 +203,13 @@ function buildProjectRequestFormData(data: ProjectRequestPayload): FormData {
     formData.append("additionalNotes", data.additionalNotes);
 
   formData.append("paymentIntentId", data.paymentIntentId || "");
+
+  if (data.promotionCode) {
+    formData.append("promotionCode", data.promotionCode);
+    if (data.promotionTermsVersion)
+      formData.append("promotionTermsVersion", String(data.promotionTermsVersion));
+    formData.append("promotionTermsAccepted", String(!!data.promotionTermsAccepted));
+  }
 
   if (data.files && data.files.length > 0) {
     data.files.forEach((file) => {

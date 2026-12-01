@@ -80,64 +80,134 @@ export default function MediaCopyright() {
               canceled items.
             </p>
 
-            <h3 className="text-sm font-semibold mb-3">
+            <h3
+              id="plan-license"
+              className="text-sm font-semibold mb-3 scroll-mt-24"
+            >
               Architectural Plans - Single-Use Construction License
             </h3>
 
             <p className="text-sm leading-6 mb-4">
               Each purchased plan package grants a limited, non-exclusive,
               non-transferable license to construct the building or complete
-              configuration of buildings depicted in the plans one time, at one
-              location. The license covers only the quantity, arrangement, and
-              scope expressly shown in the purchased package.
+              configuration of buildings shown in the plans one time, at one
+              location. The license covers only the number of buildings and
+              scope expressly included in the purchased package.
             </p>
 
             <p className="text-sm leading-6 mb-4">
-              Purchasers may print, reproduce, and share drawings as reasonably
-              necessary for professional review, coordination, permitting,
-              bidding, and construction of the authorized project. Multiple
-              copies for that project do not constitute additional uses.
+              <span className="font-medium">Permitted Use:</span> Plans may be
+              printed and shared with architects, engineers, contractors, and
+              permitting authorities as needed for review, permitting, bidding,
+              and construction of the authorized project. Such sharing does not
+              grant recipients independent construction rights.
+            </p>
+
+            <p className="text-sm leading-6 mb-4">
+              <span className="font-medium">Additional Construction:</span> Each
+              additional construction use, whether at the same or another
+              location, requires a separate license from Architecture Simple
+              Inc.
+            </p>
+
+            <p className="text-sm leading-6 mb-4">
+              <span className="font-medium">Restrictions:</span> Plans may not
+              be resold, sublicensed, or distributed outside the authorized
+              project. Modifying or adapting the plans does not grant additional
+              construction rights.
+            </p>
+
+            <p className="text-sm leading-6 mb-4">
+              <span className="font-medium">Ownership:</span> All copyrights and
+              intellectual property rights remain with Architecture Simple Inc.
             </p>
 
             <p className="text-sm leading-6 mb-6">
-              Plans may not be used for subsequent construction, additional
-              buildings, or construction at another location without a separate
-              license. Resale, sublicensing, and distribution unrelated to the
-              authorized project are prohibited. Copyright remains with
-              Architecture Simple.
+              <span className="font-medium">
+                License Violations &amp; Legal Action:
+              </span>{" "}
+              Failure to comply with any provision of this Plan License
+              Agreement constitutes a breach of the agreement and may subject
+              the purchaser to legal action. Architecture Simple Inc. reserves
+              the right to terminate the affected license and pursue all
+              available legal remedies, including injunctive relief, monetary
+              damages, and recovery of attorneys’ fees and legal costs where
+              permitted by law. Unauthorized construction, reproduction,
+              distribution, or commercial use of the plans may also constitute
+              copyright infringement.
             </p>
 
             <h3 className="text-sm font-semibold mb-3">
-              Plan Conditions &amp; Professional Services
+              Plan Conditions &amp; Site Adaptation
             </h3>
 
             <p className="text-sm leading-6 mb-4">
-              Architectural plans are prepared by or under the responsible
-              control of a California-licensed architect. Unless otherwise
-              specified, shop plans are generic, not site-specific, and do not
-              include project-specific professional services. Plans are not
-              guaranteed to satisfy the codes, zoning, structural,
-              accessibility, or site requirements of any particular
-              jurisdiction.
+              Purchased plans represent the building design only. They are
+              unstamped, unsealed, not site-specific, and not permit-ready.
             </p>
 
             <p className="text-sm leading-6 mb-4">
-              Purchasers must obtain all professional review, adaptation,
-              engineering, permits, approvals, and other services legally
-              required for their projects. Where required by law, architectural
-              documents must be appropriately signed, sealed, and issued by the
-              responsible licensed professional. Any shop plan provided without
-              a professional seal is not represented as an approved
-              construction document.
+              <span className="font-medium">Site Conditions:</span> Plans are
+              not adapted to the purchaser’s property, including zoning,
+              setbacks, grading, soil conditions, utilities, drainage, or other
+              site requirements, unless expressly stated.
+            </p>
+
+            <p className="text-sm leading-6 mb-4">
+              <span className="font-medium">Code Compliance:</span> Plans are
+              intended to comply with the latest published edition of the
+              International Building Code (IBC) identified in the purchased
+              package, within the stated design scope. This does not include
+              local municipal amendments, and jurisdiction-specific
+              requirements.
+            </p>
+
+            <p className="text-sm leading-6 mb-4">
+              <span className="font-medium">Design Corrections:</span> If a
+              purchaser identifies a potential error or omission in the original
+              plans covered by the IBC, Architecture Simple will review the
+              claim. Where a deficiency attributable to Architecture Simple is
+              reasonably substantiated and falls within the original design
+              scope and stated code basis, Architecture Simple will provide an
+              appropriate correction to the digital plans at no additional
+              charge. This excludes site-specific adaptations, state specific
+              code changes, and revisions requested for personal preferences.
             </p>
 
             <p className="text-sm leading-6 mb-6">
-              Architecture Simple may provide plan adaptation, professional
-              review, sealing, and related architectural services only under a
-              separate written professional services agreement. Purchasing a
-              plan license alone does not engage Architecture Simple for those
-              services. Nothing in this Policy waives professional
-              responsibilities imposed by applicable law.
+              <span className="font-medium">Approval:</span> Purchase does not
+              guarantee that the design is suitable for a particular property or
+              that a building permit will be approved.
+            </p>
+
+            <h3 className="text-sm font-semibold mb-3">
+              Professional Review &amp; Additional Services
+            </h3>
+
+            <p className="text-sm leading-6 mb-4">
+              Purchasers are responsible for obtaining all legally required
+              professional reviews, site adaptations, engineering, permits, and
+              approvals before construction.
+            </p>
+
+            <p className="text-sm leading-6 mb-4">
+              <span className="font-medium">Professional Sealing:</span> Where
+              required by law, plans must be reviewed, adapted, signed, and
+              sealed by an appropriately licensed professional.
+            </p>
+
+            <p className="text-sm leading-6 mb-4">
+              <span className="font-medium">Services Not Included:</span> Site
+              adaptation, engineering, permit preparation, plan review
+              responses, construction administration, and professional sealing
+              are not included unless expressly stated.
+            </p>
+
+            <p className="text-sm leading-6 mb-6">
+              <span className="font-medium">Additional Services:</span>{" "}
+              Architecture Simple may provide these services under a separate
+              written professional services agreement. Purchasing plans alone
+              does not establish an architect-client relationship.
             </p>
 
             <h3 className="text-sm font-semibold mb-3">Other Products</h3>
@@ -153,7 +223,7 @@ export default function MediaCopyright() {
           </section>
 
           {/* 3. Delivery, Returns & Refunds */}
-          <section className="mb-8">
+          <section id="delivery-returns" className="mb-8 scroll-mt-24">
             <h2 className="text-md font-medium mb-4">
               3. Delivery, Returns &amp; Refunds
             </h2>
@@ -169,26 +239,80 @@ export default function MediaCopyright() {
 
             <h3 className="text-sm font-semibold mb-3">Physical Merchandise</h3>
 
+            <h4 className="text-sm font-medium underline underline-offset-2 mb-2">
+              Orders &amp; Shipping
+            </h4>
+
+            <p className="text-sm leading-6 mb-4">
+              Merchandise orders are subject to availability, payment
+              verification, and acceptance. Applicable taxes, shipping costs,
+              and estimated delivery times are disclosed before purchase.
+            </p>
+
+            <p className="text-sm leading-6 mb-5">
+              Customers are responsible for providing accurate shipping
+              information. Architecture Simple will address lost, damaged,
+              incorrect, or undelivered orders in accordance with applicable
+              law. If an order cannot be fulfilled, customers will receive a
+              refund for the unfulfilled items.
+            </p>
+
+            <h4 className="text-sm font-medium underline underline-offset-2 mb-2">
+              Returns &amp; Exchanges
+            </h4>
+
             <p className="text-sm leading-6 mb-4">
               Unused merchandise in original condition and packaging may be
               returned within 30 days of delivery with proof of purchase.
-              Customers must contact Architecture Simple to initiate a return
-              and are responsible for return shipping unless the item is
-              defective, incorrect, or applicable law requires otherwise.
-              Customized products are non-returnable except as required by law.
-              Approved refunds are issued to the original payment method after
-              inspection. Original shipping charges are nonrefundable unless
-              required by law or the return results from Architecture Simple’s
-              error.
+              Customers must contact Architecture Simple to initiate a return or
+              exchange.
             </p>
 
+            <p className="text-sm leading-6 mb-4">
+              Exchanges are subject to product availability. Customers are
+              responsible for return shipping costs unless the merchandise is
+              defective, incorrect, or applicable law requires otherwise.
+            </p>
+
+            <p className="text-sm leading-6 mb-5">
+              Customized or personalized merchandise is non-returnable except as
+              required by law.
+            </p>
+
+            <h4 className="text-sm font-medium underline underline-offset-2 mb-2">
+              Refunds
+            </h4>
+
+            <p className="text-sm leading-6 mb-5">
+              Approved refunds are issued to the original payment method after
+              receipt and inspection of returned merchandise. Original shipping
+              charges are nonrefundable unless required by law or the return
+              results from Architecture Simple’s error.
+            </p>
+
+            <h4 className="text-sm font-medium underline underline-offset-2 mb-2">
+              Product Information
+            </h4>
+
+            <p className="text-sm leading-6 mb-5">
+              Product descriptions identify applicable sizes, colors, materials,
+              and specifications. Actual product appearance may vary slightly
+              due to manufacturing tolerances or display settings. Nothing in
+              this provision limits remedies for defective or materially
+              misdescribed products.
+            </p>
+
+            <h4 className="text-sm font-medium underline underline-offset-2 mb-2">
+              Customer Support
+            </h4>
+
             <p className="text-sm leading-6">
-              For delivery issues, returns, or refund requests, email{" "}
+              For shipping inquiries, returns, exchanges, damaged merchandise,
+              or refund requests, contact{" "}
               <span className="font-semibold">
                 contactus@architecturesimple.com
               </span>{" "}
-              with order details. Nothing in this section limits applicable
-              consumer protection rights.
+              with your order details.
             </p>
           </section>
 

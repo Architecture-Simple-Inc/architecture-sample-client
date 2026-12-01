@@ -1,7 +1,9 @@
 import { baseApi } from "./baseApi";
 import type {
   AdminProduct,
+  PlanLicenseDefault,
   ProductInput,
+  StockExpenseOption,
   ProductSort,
   ProductStatus,
   PublicProduct,
@@ -78,6 +80,26 @@ export const catalogApi = baseApi.injectEndpoints({
     removeProduct: builder.mutation<Envelope<{ id: string }>, string>({
       query: (id) => ({ url: `/catalog/products/${id}`, method: "DELETE" }),
       invalidatesTags: ["Product"],
+    }),
+    /** The plan agreement new plans start from. */
+    getPlanLicense: builder.query<Envelope<PlanLicenseDefault>, void>({
+      query: () => "/catalog/products/admin/plan-license",
+      providesTags: [{ type: "Product", id: "PLAN_LICENSE" }],
+    }),
+    /** Saves an edited agreement as the default for plans from now on. */
+    savePlanLicense: builder.mutation<Envelope<PlanLicenseDefault>, string>({
+      query: (text) => ({
+        url: "/catalog/products/admin/plan-license",
+        method: "PUT",
+        body: { text },
+      }),
+      invalidatesTags: [{ type: "Product", id: "PLAN_LICENSE" }],
+    }),
+    /** Shop expenses a product's stock can be linked to. */
+    getStockExpenses: builder.query<Envelope<StockExpenseOption[]>, void>({
+      query: () => "/catalog/products/admin/stock-expenses",
+      // Refreshed whenever a Shop expense is added or removed.
+      providesTags: ["ShopOrder", { type: "Product", id: "ADMIN" }],
     }),
     uploadProductImages: builder.mutation<
       Envelope<AdminProduct>,
@@ -156,6 +178,27 @@ export const catalogApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["StudioVideo"],
     }),
+    /** The video on the home page hero, or null. */
+    getHomeStudioVideo: builder.query<Envelope<StudioVideo | null>, void>({
+      query: () => "/catalog/studio-videos/home",
+      providesTags: [{ type: "StudioVideo", id: "HOME" }],
+    }),
+    /** Puts a video on the home page: a second of an upload, or a picture a link offers. */
+    featureStudioVideoOnHome: builder.mutation<
+      Envelope<StudioVideo>,
+      { id: string; frameTime?: number; frameUrl?: string }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/catalog/studio-videos/${id}/home`,
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["StudioVideo"],
+    }),
+    removeStudioVideoFromHome: builder.mutation<Envelope<StudioVideo>, string>({
+      query: (id) => ({ url: `/catalog/studio-videos/${id}/home`, method: "DELETE" }),
+      invalidatesTags: ["StudioVideo"],
+    }),
     removeStudioVideo: builder.mutation<Envelope<{ id: string }>, string>({
       query: (id) => ({ url: `/catalog/studio-videos/${id}`, method: "DELETE" }),
       invalidatesTags: ["StudioVideo"],
@@ -202,6 +245,9 @@ export const {
   useCreateProductMutation,
   useUpdateProductMutation,
   useRemoveProductMutation,
+  useGetPlanLicenseQuery,
+  useSavePlanLicenseMutation,
+  useGetStockExpensesQuery,
   useUploadProductImagesMutation,
   useReorderProductImagesMutation,
   useRemoveProductImageMutation,
@@ -211,6 +257,9 @@ export const {
   useCreateStudioVideoMutation,
   useUpdateStudioVideoMutation,
   useRemoveStudioVideoMutation,
+  useGetHomeStudioVideoQuery,
+  useFeatureStudioVideoOnHomeMutation,
+  useRemoveStudioVideoFromHomeMutation,
   useSetStudioThumbnailMutation,
   useClearStudioThumbnailMutation,
   useReorderStudioVideosMutation,

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 // import HeroSocialMedia from "./HeroSocialMedia";
 // import { HashLoader } from "react-spinners";
 import { useGetAllMediaQuery } from "@/redux/features/Media/mediaApi";
@@ -7,7 +7,12 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 import ProjectPhoto from "@/components/Common/ProjectPhoto";
 import { toProjectImages, type ProjectImage } from "@/utils/projectImage";
-import FeaturedShopItem from "@/components/catalog/FeaturedShopItem";
+import HomepagePromotionSlot from "@/components/promotions/HomepagePromotionSlot";
+import { useGetHomeStudioVideoQuery } from "@/redux/api/catalogApi";
+import FullscreenVideoPlayer, {
+  type FullscreenVideoPlayerHandle,
+} from "@/components/catalog/FullscreenVideoPlayer";
+import { videoThumbnail } from "@/lib/videoEmbed";
 
 /**
  * The hero takes exactly the height the layout has left below the navbar —
@@ -63,7 +68,13 @@ const detailPathFor = (media: any): string | null => {
 function Hero() {
   const navigate = useNavigate();
 
-  const { data, isLoading } = useGetAllMediaQuery({});
+  const { data, isLoading: mediaLoading } = useGetAllMediaQuery({});
+  // A From the Studio video put on the home page takes the hero: its chosen
+  // frame fills it, and the whole picture leads to the video.
+  const { data: studioRes, isLoading: studioLoading } = useGetHomeStudioVideoQuery();
+  const studio = studioRes?.data ?? null;
+  const isLoading = mediaLoading || studioLoading;
+  const player = useRef<FullscreenVideoPlayerHandle | null>(null);
 
   // Get active home hero media — any type with isFeatured=true, fallback to HOME_HERO
   const latestMedia: any = data?.data?.length
@@ -77,7 +88,9 @@ function Hero() {
     : null;
 
   // Carousel state for multi-image projects
-  const images: ProjectImage[] = toProjectImages(latestMedia?.assets);
+  const images: ProjectImage[] = studio?.homeFrameUrl
+    ? [{ url: studio.homeFrameUrl }]
+    : toProjectImages(latestMedia?.assets);
   const hasMultipleImages = images.length > 1;
   const [currentSlide, setCurrentSlide] = useState(0);
 
@@ -93,7 +106,7 @@ function Hero() {
   // Reset slide when media changes
   useEffect(() => {
     setCurrentSlide(0);
-  }, [latestMedia?.id]);
+  }, [latestMedia?.id, studio?.id]);
 
   const goToPrev = useCallback(() => {
     setCurrentSlide((prev) => (prev - 1 + images.length) % images.length);
@@ -186,11 +199,24 @@ function Hero() {
   const slides: ProjectImage[] = images.length > 0 ? images : [FALLBACK_IMAGE];
 
   const detailPath = detailPathFor(latestMedia);
+  // Opens the video's card on From the Studio, on whichever page it is.
+  const studioPath = studio ? `/from-the-studio?video=${studio.id}` : null;
 
   return (
     <div
       className={`relative overflow-hidden ${HERO_FILL} ${HERO_MOBILE_OVERSHOOT}`}
     >
+      {/* With a studio video on the home page, anywhere on the picture opens
+          it on From the Studio. A real button under the content, so it can
+          be reached and named by keyboard and screen reader. */}
+      {studio && studioPath && (
+        <button
+          type="button"
+          onClick={() => navigate(studioPath)}
+          aria-label={`Open ${studio.title} on From the Studio`}
+          className="absolute inset-0 z-[2] cursor-pointer"
+        />
+      )}
       {/* Background photos with transition. Real <img> elements rather than
           CSS `background-image` so each one carries a `srcset` — a background
           can only ever name a single file, which is what left the hero
@@ -234,9 +260,43 @@ function Hero() {
         </>
       )}
 
+      {/* A studio video: "Studio Feature" card in the top-left corner, in
+          place of the project's name and credits. */}
+      {studio && (
+        <>
+          <div className="absolute top-0 left-0 right-0 h-48 z-[3] bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
+          <div className="absolute z-20 top-3 left-4 md:left-6 w-[min(20rem,calc(100vw-2rem))] bg-white/95 backdrop-blur-sm shadow-lg border border-gray-200 flex gap-3 p-3">
+            {(videoThumbnail(studio) || studio.homeFrameUrl) && (
+              <img
+                src={videoThumbnail(studio) || studio.homeFrameUrl || ""}
+                alt=""
+                className="h-20 w-20 shrink-0 object-cover border border-gray-200"
+              />
+            )}
+            <div className="flex min-w-0 flex-col justify-between">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-gray-500">
+                  Studio Feature
+                </p>
+                <p className="text-sm text-gray-900 line-clamp-2">{studio.title}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => player.current?.open()}
+                className="self-start mt-1 text-xs border border-black px-3 py-1 hover:bg-black hover:text-white transition-colors cursor-pointer"
+              >
+                Watch Video
+              </button>
+            </div>
+          </div>
+          <FullscreenVideoPlayer ref={player} video={studio} />
+        </>
+      )}
+
       {/* Hero content. The wrapper spans the screen, so it is made
           click-through — only the title line below re-enables pointer events,
           leaving the rest of the image to open the project. */}
+      {!studio && (
       <div className="relative z-10 flex h-full justify-center md:justify-start px-4 md:px-6 pointer-events-none">
         <div className="text-left text-white max-w-4xl w-full">
           <div
@@ -278,9 +338,11 @@ function Hero() {
           )}
         </div>
       </div>
+      )}
 
-      {/* Shop items featured on the home page */}
-      <FeaturedShopItem />
+      {/* The homepage promotional space: a featured promotion, when there is
+          one. */}
+      <HomepagePromotionSlot />
     </div>
   );
 }

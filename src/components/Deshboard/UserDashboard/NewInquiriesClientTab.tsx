@@ -13,14 +13,8 @@ import {
     CreditCard,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
-import { loadStripe } from "@stripe/stripe-js";
-import { Elements } from "@stripe/react-stripe-js";
 import StripeConsultationForm from "@/components/New project/StripeConsultationForm";
 import { toast } from "sonner";
-
-const stripePromise = loadStripe(
-    import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY
-);
 
 interface NewInquiriesClientTabProps {
     searchQuery?: string;
@@ -38,6 +32,7 @@ const NewInquiriesClientTab = ({ searchQuery = "" }: NewInquiriesClientTabProps)
     const [paymentModalOpen, setPaymentModalOpen] = useState(false);
     const [payingInquiry, setPayingInquiry] = useState<NewInquiry | null>(null);
     const [clientSecret, setClientSecret] = useState("");
+    const [feeAmount, setFeeAmount] = useState(0);
     const [createIntent, { isLoading: isCreatingIntent }] = useCreateConsultationIntentMutation();
     const [attachPayment] = useAttachConsultationPaymentMutation();
 
@@ -48,18 +43,19 @@ const NewInquiriesClientTab = ({ searchQuery = "" }: NewInquiriesClientTabProps)
         try {
             const result = await createIntent({}).unwrap();
             setClientSecret(result.data.clientSecret);
+            setFeeAmount(Number(result.data.amount) || 0);
         } catch {
             toast.error("Failed to initialize payment. Please try again.");
         }
     };
 
+    // Recorded straight away; the window closes when the client is done with
+    // the thank-you card.
     const handlePaymentSuccess = async (paymentIntentId: string) => {
         if (!payingInquiry) return;
         try {
             await attachPayment({ projectRequestId: payingInquiry.id, paymentIntentId }).unwrap();
             toast.success("Consultation fee paid! You can now request a meeting.");
-            setPaymentModalOpen(false);
-            setPayingInquiry(null);
         } catch (error: any) {
             toast.error(error?.data?.message || "Payment succeeded but could not be confirmed. Please contact support.");
         }
@@ -374,12 +370,16 @@ const NewInquiriesClientTab = ({ searchQuery = "" }: NewInquiriesClientTabProps)
                                 requesting a meeting.
                             </p>
                             {clientSecret ? (
-                                <Elements stripe={stripePromise} options={{ clientSecret }}>
-                                    <StripeConsultationForm
-                                        onSuccess={handlePaymentSuccess}
-                                        clientEmail={payingInquiry.email}
-                                    />
-                                </Elements>
+                                <StripeConsultationForm
+                                    clientSecret={clientSecret}
+                                    amount={feeAmount}
+                                    onSuccess={handlePaymentSuccess}
+                                    clientEmail={payingInquiry.email}
+                                    onDone={() => {
+                                        setPaymentModalOpen(false);
+                                        setPayingInquiry(null);
+                                    }}
+                                />
                             ) : isCreatingIntent ? (
                                 <div className="flex flex-col items-center justify-center p-8 border border-dashed rounded-xl bg-slate-50">
                                     <Loader2 className="w-6 h-6 text-amber-500 animate-spin mb-2" />

@@ -43,6 +43,7 @@ import {
 import { useAppSelector } from "@/hooks/useRedux";
 import { selectCurrentUser } from "@/redux/features/auth/authSlice";
 import { getProjectProgress } from "@/utils/projectProgress";
+import ContractCompletionCard from "./ContractCompletionCard";
 
 type ProjectInformationTabProps = {
   project: ProjectRequest;
@@ -713,6 +714,11 @@ export default function ProjectInformationTab({
                         */}
           </div>
         </div>
+
+        {/* Contract completion + Google review request */}
+        {["SUPER_ADMIN", "ADMIN", "PROJECT_MANAGER"].includes(
+          currentUser?.role || "",
+        ) && <ContractCompletionCard project={project} />}
 
         {/* Team Assignment Card */}
         {(isSuperAdmin || currentUser?.role === "PROJECT_MANAGER") && (

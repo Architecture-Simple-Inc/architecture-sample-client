@@ -1,5 +1,7 @@
 // import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import PromotionTermsAcknowledgement from "@/components/promotions/PromotionTermsAcknowledgement";
+import type { PublicOfferDetails } from "@/types/promotion";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -20,9 +22,10 @@ import {
 import { Loader2, CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { loadStripe } from "@stripe/stripe-js";
-import { Elements } from "@stripe/react-stripe-js";
 import StripeConsultationForm from "../StripeConsultationForm";
+import PaymentSuccessCard from "@/components/payments/PaymentSuccessCard";
+import type { PaymentOutcome } from "@/components/payments/PaymentForm";
+import { stripePromise } from "@/components/payments/stripeSetup";
 import {
   useCreateConsultationIntentMutation,
   useCreateConsultationIntentPublicMutation,
@@ -31,18 +34,6 @@ import { useGetConsultationFeeQuery } from "@/redux/api/adminDashboard/siteSetti
 import { useAppSelector } from "@/hooks/useRedux";
 import { selectCurrentUser } from "@/redux/features/auth/authSlice";
 import ThumbprintButton from "../ThumbprintButton";
-
-const STRIPE_PUBLISHABLE_KEY = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as
-  | string
-  | undefined;
-
-// `loadStripe(undefined)` throws an uncaught promise rejection that silently
-// kills the whole card form (no error, no card input). Guard it so a missing
-// build-time key surfaces a clear message instead. If this is null on a
-// deployed site, VITE_STRIPE_PUBLISHABLE_KEY was not set for that build.
-const stripePromise = STRIPE_PUBLISHABLE_KEY
-  ? loadStripe(STRIPE_PUBLISHABLE_KEY)
-  : null;
 
 // Select values from ProjectDetailsSection -> readable labels for the review page
 const serviceTypeLabels: Record<string, string> = {
@@ -73,7 +64,22 @@ export default function ReviewConfirmSection({
   updateFormData,
   onPaymentSuccess,
   goToPreviousSection,
-}: any) {
+  promotion = null,
+  onPromotionRejected,
+}: any & {
+  promotion?: PublicOfferDetails | null;
+  onPromotionRejected?: () => void;
+}) {
+  // Submitting under a promotion needs its terms acknowledged. If the server
+  // refuses the claim (closed meanwhile, or the terms changed), the visitor
+  // can re-read the terms or send the project without the promotion.
+  const [promoTermsAccepted, setPromoTermsAccepted] = useState(false);
+  const [withoutPromotion, setWithoutPromotion] = useState(false);
+  const [promotionError, setPromotionError] = useState<string | null>(null);
+  const activePromotion: PublicOfferDetails | null = withoutPromotion
+    ? null
+    : promotion;
+
   // A signed-in client's project links straight to their account; a visitor
   // with no account submits through the public endpoints and the studio
   // accepts/declines the resulting inquiry.
@@ -100,6 +106,8 @@ export default function ReviewConfirmSection({
   );
   const [clientSecret, setClientSecret] = useState("");
   const [paymentIntentId, setPaymentIntentId] = useState("");
+  // How the fee was paid, for the thank-you card.
+  const [paymentOutcome, setPaymentOutcome] = useState<PaymentOutcome | null>(null);
   const [paymentDetails, setPaymentDetails] = useState<any>({
     paymentMethod: formData.paymentMethod || "none",
     amount: consultationFeeData?.data?.feeUsd ?? 0,
@@ -147,8 +155,9 @@ export default function ReviewConfirmSection({
     }
   };
 
-  const handlePaymentSuccess = (id: string) => {
+  const handlePaymentSuccess = (id: string, outcome: PaymentOutcome) => {
     setPaymentIntentId(id);
+    setPaymentOutcome(outcome);
     updateFormData({ paymentIntentId: id });
   };
 
@@ -181,11 +190,23 @@ export default function ReviewConfirmSection({
       return;
     }
 
+    if (activePromotion && !promoTermsAccepted) {
+      toast.error("Please read and accept the promotion terms.");
+      return;
+    }
+
     try {
       const basePayload = buildProjectPayload(formData);
       const payload = {
         ...basePayload,
         paymentIntentId: paymentIntentId,
+        ...(activePromotion
+          ? {
+              promotionCode: activePromotion.code,
+              promotionTermsVersion: activePromotion.termsVersion ?? undefined,
+              promotionTermsAccepted: promoTermsAccepted,
+            }
+          : {}),
       };
 
       if (isAnonymous) {
@@ -199,8 +220,17 @@ export default function ReviewConfirmSection({
         onPaymentSuccess(isAnonymous);
       }
     } catch (err: any) {
-      setError(err?.data?.message || "Failed to submit project request");
-      toast.error(err?.data?.message || "Failed to submit project request");
+      const message: string =
+        err?.data?.message || "Failed to submit project request";
+      if (activePromotion && /promotion/i.test(message)) {
+        // The fee is already paid, so offer a way forward rather than a
+        // dead end: re-read the (new) terms, or submit without the offer.
+        setPromotionError(message);
+        setPromoTermsAccepted(false);
+        onPromotionRejected?.();
+      }
+      setError(message);
+      toast.error(message);
       console.error(err);
     }
   };
@@ -434,7 +464,7 @@ export default function ReviewConfirmSection({
                     value="stripe"
                     className="hover:bg-gray-700 hover:text-white cursor-pointer"
                   >
-                    Stripe (Credit/Debit Card)
+                    Stripe (Card or Bank Account)
                   </SelectItem>
                   {/* <SelectItem value="paypal" className="hover:bg-gray-100">
                     PayPal
@@ -456,7 +486,18 @@ export default function ReviewConfirmSection({
 
             {paymentMethod === "stripe" && (
               <div className="mt-4">
-                {paymentIntentId ? (
+                {paymentIntentId && paymentOutcome ? (
+                  <div className="space-y-2">
+                    <PaymentSuccessCard
+                      outcome={paymentOutcome}
+                      amount={Number(paymentDetails.amount) || 0}
+                      reference="Consultation fee"
+                    />
+                    <p className="text-sm text-center text-gray-600">
+                      You can now submit your project request.
+                    </p>
+                  </div>
+                ) : paymentIntentId ? (
                   <div className="p-6 bg-green-50 border border-green-200 rounded-xl flex flex-col items-center text-center">
                     <CheckCircle2 className="w-12 h-12 text-green-500 mb-2" />
                     <h4 className="text-lg font-semibold text-green-800">
@@ -477,12 +518,13 @@ export default function ReviewConfirmSection({
                     your project.
                   </div>
                 ) : clientSecret ? (
-                  <Elements stripe={stripePromise} options={{ clientSecret }}>
-                    <StripeConsultationForm
-                      onSuccess={handlePaymentSuccess}
-                      clientEmail={formData.email}
-                    />
-                  </Elements>
+                  <StripeConsultationForm
+                    clientSecret={clientSecret}
+                    amount={Number(paymentDetails.amount) || 0}
+                    onSuccess={handlePaymentSuccess}
+                    clientEmail={formData.email}
+                    clientName={`${formData.firstName ?? ""} ${formData.lastName ?? ""}`.trim()}
+                  />
                 ) : isCreatingIntent ? (
                   <div className="flex flex-col items-center justify-center p-12 border border-dashed rounded-xl bg-slate-50">
                     <Loader2 className="w-8 h-8 text-blue-500 animate-spin mb-3" />
@@ -499,6 +541,34 @@ export default function ReviewConfirmSection({
             )}
           </div>
         </div>
+
+        {activePromotion && (
+          <div className="mt-8">
+            <PromotionTermsAcknowledgement
+              offer={activePromotion}
+              accepted={promoTermsAccepted}
+              onChange={setPromoTermsAccepted}
+            />
+          </div>
+        )}
+
+        {promotionError && (
+          <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 space-y-2">
+            <p>{promotionError}</p>
+            {!withoutPromotion && (
+              <button
+                type="button"
+                onClick={() => {
+                  setWithoutPromotion(true);
+                  setPromotionError(null);
+                }}
+                className="underline underline-offset-2 cursor-pointer"
+              >
+                Submit my project without the promotion
+              </button>
+            )}
+          </div>
+        )}
 
         {missingFields.length > 0 && (
           <div className="mt-8 rounded-lg border border-red-200 bg-red-50 p-4">

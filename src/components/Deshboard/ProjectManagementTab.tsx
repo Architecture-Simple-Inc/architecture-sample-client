@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import PromotionBadge from "@/components/promotions/PromotionBadge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -555,8 +556,9 @@ export function ProjectManagementTab() {
                     >
                       <TableCell className="whitespace-pre-wrap">
                         <div>
-                          <div className="text-xs font-semibold">
+                          <div className="text-xs font-semibold flex flex-wrap items-center gap-1.5">
                             {project.projectName}
+                            <PromotionBadge project={project} />
                           </div>
                           <div className="text-xs text-gray-400 mt-1">
                             {project.companyName}

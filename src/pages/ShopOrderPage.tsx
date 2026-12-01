@@ -12,7 +12,8 @@ import { ORDER_STATUS_LABELS, type ShopAddress, type ShopOrder } from "@/types/c
 import { formatBytes, formatUsd } from "@/lib/catalogUpload";
 import { errorMessage } from "@/lib/errorMessage";
 
-const label = "font-mono text-[11px] uppercase tracking-wide";
+// The site's own type: small, medium-weight sentence case for section labels.
+const label = "text-sm font-semibold text-gray-900";
 
 /**
  * One order, reached from the receipt email's private link (or straight after
@@ -63,13 +64,15 @@ export default function ShopOrderPage() {
   }
 
   const pending = order.status === "PENDING_PAYMENT";
+  // Paid by bank and still clearing: nothing ships or downloads until it does.
+  const clearing = order.status === "PAYMENT_PROCESSING";
   const isPaidish = ["PAID", "SHIPPED", "DOWNLOADED", "REFUND_REQUESTED", "REFUNDED"].includes(order.status);
 
   return (
     <div className="w-full max-w-6xl mx-auto mt-2 px-4 md:px-0 pb-24">
       <div className="max-w-3xl">
-        {(justPlaced || pending) && order.status !== "CANCELED" && (
-          <div className="flex items-start gap-3 border border-gray-300 bg-white p-5 mb-8">
+        {(justPlaced || pending || clearing) && order.status !== "CANCELED" && (
+          <div className="flex items-start gap-3 rounded-xl border border-gray-300 bg-white p-5 mb-8">
             {pending ? (
               <Loader2 className="h-6 w-6 animate-spin text-gray-500 shrink-0" />
             ) : (
@@ -82,7 +85,9 @@ export default function ShopOrderPage() {
               <p className="text-sm text-gray-600 mt-1">
                 {pending
                   ? "This usually takes a few seconds."
-                  : `A receipt has been sent to ${order.email}. Keep it — its link brings you back to this page.`}
+                  : clearing
+                    ? `Your bank payment is processing and usually clears in 4 business days. We'll email your receipt to ${order.email} then, and ship or release your downloads as soon as it clears.`
+                    : `A receipt has been sent to ${order.email}. Keep it — its link brings you back to this page.`}
               </p>
             </div>
           </div>
@@ -90,11 +95,11 @@ export default function ShopOrderPage() {
 
         <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-gray-300">
           <h2 className="text-lg">Order {order.orderNumber}</h2>
-          <span className={`${label} px-2 py-1 border border-gray-400`}>
+          <span className="text-xs font-medium px-2.5 py-1 rounded-full border border-gray-400">
             {ORDER_STATUS_LABELS[order.status]}
           </span>
         </div>
-        <p className={`${label} text-gray-500 mt-2`}>
+        <p className="text-sm text-gray-500 mt-2">
           Placed {new Date(order.createdAt).toLocaleDateString()}
           {order.paidAt ? ` · Paid ${new Date(order.paidAt).toLocaleDateString()}` : ""}
         </p>
@@ -116,19 +121,35 @@ export default function ShopOrderPage() {
         </div>
 
         {/* Totals */}
-        <div className="mt-8 max-w-sm ml-auto space-y-1.5 font-mono text-[11px] uppercase text-gray-800">
+        <div className="mt-8 max-w-sm ml-auto space-y-1.5 text-sm text-gray-800">
           <Row label="Subtotal" value={formatUsd(order.subtotal)} />
           {order.discount > 0 && (
             <Row label={`Discount (${order.discountCode})`} value={`−${formatUsd(order.discount)}`} />
           )}
+          {order.promotionDiscount > 0 && (
+            <div className="text-violet-700 normal-case">
+              You saved {formatUsd(order.promotionDiscount)} with promotional pricing.
+            </div>
+          )}
           {order.items.some((i) => i.fulfillment === "PHYSICAL") && (
-            <Row label="Shipping" value={formatUsd(order.shipping)} />
+            <Row
+              label="Shipping"
+              value={order.shipping > 0 ? formatUsd(order.shipping) : "Free"}
+            />
           )}
           <Row label="Taxes" value={formatUsd(order.tax)} />
           <div className="pt-2 font-semibold text-black">
             <Row label={isPaidish ? "Total paid" : "Total"} value={formatUsd(order.total)} />
           </div>
           {order.refunded > 0 && <Row label="Refunded" value={`−${formatUsd(order.refunded)}`} />}
+          {isPaidish && (
+            <a
+              href={`${import.meta.env.VITE_API_BASE_URL}/shop/orders/${order.id}/receipt?token=${encodeURIComponent(token)}`}
+              className="mt-3 inline-flex items-center gap-1.5 text-sm underline text-gray-700 hover:text-black"
+            >
+              <Download className="h-4 w-4" /> Download receipt (PDF)
+            </a>
+          )}
         </div>
 
         {/* Shipping */}
@@ -145,7 +166,7 @@ export default function ShopOrderPage() {
                   Shipped {order.shippedAt ? new Date(order.shippedAt).toLocaleDateString() : ""}
                   {order.carrier ? ` via ${order.carrier}` : ""}
                   <br />
-                  Tracking number: <span className="font-mono">{order.trackingNumber}</span>
+                  Tracking number: <span className="font-medium">{order.trackingNumber}</span>
                 </p>
               ) : (
                 <p className="text-sm text-gray-600">
@@ -206,7 +227,7 @@ function OrderItemRow({
 
   return (
     <div className="flex gap-4">
-      <div className="h-20 w-20 shrink-0 bg-gray-100 overflow-hidden">
+      <div className="h-20 w-20 shrink-0 rounded-md bg-gray-100 overflow-hidden">
         {item.imageUrl ? (
           <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />
         ) : (
@@ -228,6 +249,19 @@ function OrderItemRow({
             <p className="text-xs text-gray-600">
               {[options, `Qty ${item.quantity}`].filter(Boolean).join(" · ")}
             </p>
+            {item.promotion && (
+              <p className="text-xs text-violet-700">
+                Promotional price
+                {item.promotion.regularUnitPrice !== null &&
+                  ` · regular ${formatUsd(item.promotion.regularUnitPrice)} each`}
+              </p>
+            )}
+            {item.promotion?.termsText && (
+              <details className="text-xs text-gray-600 mt-1">
+                <summary className="cursor-pointer">Promotion terms</summary>
+                <div className="mt-1 whitespace-pre-line">{item.promotion.termsText}</div>
+              </details>
+            )}
           </div>
           <span className="text-sm tabular-nums">{formatUsd(item.lineTotal)}</span>
         </div>
@@ -240,7 +274,7 @@ function OrderItemRow({
                 type="button"
                 disabled={busyFile !== null}
                 onClick={() => download(f.id)}
-                className="flex items-center gap-2 border border-black px-3 py-1.5 text-xs hover:bg-black hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
+                className="flex items-center gap-2 rounded-lg border border-black px-3 py-1.5 text-xs hover:bg-black hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {busyFile === f.id ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -332,21 +366,21 @@ function RefundSection({ order, token }: { order: ShopOrder; token: string }) {
               onChange={(e) => setReason(e.target.value)}
               placeholder="Why would you like a refund?"
               rows={4}
-              className="w-full border border-gray-500 p-2 text-sm outline-none focus:border-black"
+              className="w-full rounded-md border border-gray-400 p-2 text-sm outline-none focus:border-black"
             />
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={submit}
                 disabled={isLoading}
-                className="px-4 py-2 bg-gray-800 text-white text-xs uppercase font-mono hover:bg-black disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-gray-800 text-white text-sm font-medium hover:bg-black disabled:opacity-50 cursor-pointer"
               >
                 {isLoading ? "Sending…" : "Send request"}
               </button>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="px-4 py-2 border border-gray-400 text-xs uppercase font-mono cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-gray-400 text-sm cursor-pointer"
               >
                 Cancel
               </button>

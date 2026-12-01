@@ -42,6 +42,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import PromotionBadge from "@/components/promotions/PromotionBadge";
+import ProjectPromotionPanel from "@/components/promotions/ProjectPromotionPanel";
 
 const TabLoader = () => <Loader fullScreen={false} />;
 
@@ -286,6 +288,7 @@ export default function ProjectDetailsModal({
                 <span className="bg-green-100 text-green-700 px-3 py-1 text-sm font-medium rounded-md">
                   {(project.serviceType || "").replace(/_/g, " ")}
                 </span>
+                <PromotionBadge project={project} size="md" />
               </div>
             </div>
 
@@ -418,6 +421,18 @@ export default function ProjectDetailsModal({
                 </div>
               )}
             </div>
+          )}
+
+          {/* Came in through an architectural promotion */}
+          {(project.promotion || project.promotionStatus) && (
+            <ProjectPromotionPanel
+              projectId={project.id}
+              canDecide={
+                !readOnly &&
+                ["SUPER_ADMIN", "ADMIN", "PROJECT_MANAGER"].includes(user?.role || "")
+              }
+              isGatedInquiry={inquiryStatus === "AWAITING_DECISION"}
+            />
           )}
 
           {/* Tab Navigation Wrapper */}

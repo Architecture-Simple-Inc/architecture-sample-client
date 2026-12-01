@@ -38,6 +38,14 @@ const MAIN_PAGE_BACK: Record<
   "/new-project": { to: "/", label: "Back", state: { openMenu: true } },
 };
 
+/**
+ * Sub-pages that carry their own way back in the page, so a second Back in
+ * the bar would only duplicate it: a Shop product page ("‹ Back to the Shop")
+ * and the bag ("‹ Back to shop"). Order pages under /shop/order/ keep the bar's.
+ */
+const hasOwnBack = (path: string) =>
+  path === "/cart" || /^\/shop\/(?!order\/)[^/]+$/.test(path);
+
 const MAIN_PAGES = new Set([
   "/",
   "/shop",
@@ -96,7 +104,8 @@ const Navbar: React.FC = () => {
     state?: Record<string, unknown>;
   } | null = backNav?.backTo
     ? { to: backNav.backTo, label: backNav.backLabel ?? "Back" }
-    : (MAIN_PAGE_BACK[currentPath] ?? (isMainPage ? null : { label: "Back" }));
+    : (MAIN_PAGE_BACK[currentPath] ??
+      (isMainPage || hasOwnBack(currentPath) ? null : { label: "Back" }));
 
   // const toggleMenu = () => {
   //   setIsOpen(!isOpen);
@@ -191,7 +200,12 @@ const Navbar: React.FC = () => {
             <Link to="/" className="text-black text-2xl">
               <div className="flex items-center gap-2">
                 <img src={logo} alt="" className="w-16 h-16" />
-                <span className="hidden md:block lg:text-[22px] text-lg font-light tracking-wide">
+                {/* pr-[18px]: the logo PNG carries ~18px of transparent margin
+                    to the left of the mark inside its 64px box (the mark spans
+                    28%–71% of the image width). The bar centres the whole
+                    lockup box, so without an equal margin after the text the
+                    visible mark + wordmark sat ~9px right of centre. */}
+                <span className="hidden md:block md:pr-[18px] lg:text-[22px] text-lg font-light tracking-wide">
                   Architecture Simple
                 </span>
               </div>
@@ -206,15 +220,19 @@ const Navbar: React.FC = () => {
               auto-placement a fourth cell to reason about. */}
           <div className="flex min-w-0 flex-1 basis-0 items-center justify-end gap-3">
             {showBag && (
+              // Same white circle as the notifications bell beside it; the
+              // count sits on it as a badge, the way the bell shows unread.
               <Link
                 to="/cart"
                 aria-label={`Shopping bag, ${cartCount} item${cartCount === 1 ? "" : "s"}`}
-                className="relative flex items-center gap-1 text-gray-800 hover:text-black"
+                className="relative cursor-pointer bg-white hover:bg-slate-100 p-2 rounded-full transition-colors"
               >
+                <ShoppingBag className="size-6 text-slate-600" />
                 {cartCount > 0 && (
-                  <span className="text-sm font-medium tabular-nums">{cartCount}</span>
+                  <span className="absolute top-1 right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-black text-[10px] text-white tabular-nums">
+                    {cartCount}
+                  </span>
                 )}
-                <ShoppingBag className="h-5 w-5" />
               </Link>
             )}
             {/* Notifications sit beside the avatar for signed-in clients */}
