@@ -16,6 +16,9 @@ const KIND_LABEL = {
 
 type Layout = "responsive" | "desktop" | "mobile";
 
+/** The button when it sits beside the link: sized to its words, not a column. */
+const inlineButton = heroItemButton.replace("block w-full", "inline-block w-auto");
+
 /** "$80 $64" for Shop promotions, the offer in words otherwise. */
 function OfferLine({ promotion }: { promotion: PublicPromotion }) {
   const { offer } = promotion;
@@ -61,6 +64,34 @@ export default function PromotionCard({
     ? projectImageUrl(promotion.image.url, 160, promotion.image.crop?.tall)
     : promotion.product?.imageUrl;
 
+  // An architectural promotion has no photo, so its button would sit alone in
+  // an empty column. It moves down beside "View Offer Details" instead, the
+  // two side by side on one line.
+  const inline = promotion.type === "ARCHITECTURAL";
+  const button = interactive ? (
+    <Link
+      to={promotion.ctaUrl}
+      className={inline ? inlineButton : heroItemButton}
+    >
+      {promotion.ctaLabel}
+    </Link>
+  ) : (
+    <span className={inline ? inlineButton : heroItemButton}>
+      {promotion.ctaLabel}
+    </span>
+  );
+  const detailsLink = interactive ? (
+    <button
+      type="button"
+      onClick={() => setDetailsOpen(true)}
+      className={heroItemLink}
+    >
+      View Offer Details
+    </button>
+  ) : (
+    <span className={heroItemLink}>View Offer Details</span>
+  );
+
   return (
     <>
       <HeroFeatureItem
@@ -69,26 +100,15 @@ export default function PromotionCard({
         title={promotion.title}
         meta={<OfferLine promotion={promotion} />}
         className={`${layout === "mobile" ? "w-[20rem]" : ""} ${className}`}
-        action={
-          interactive ? (
-            <Link to={promotion.ctaUrl} className={heroItemButton}>
-              {promotion.ctaLabel}
-            </Link>
-          ) : (
-            <span className={heroItemButton}>{promotion.ctaLabel}</span>
-          )
-        }
+        action={inline ? undefined : button}
       >
-        {interactive ? (
-          <button
-            type="button"
-            onClick={() => setDetailsOpen(true)}
-            className={heroItemLink}
-          >
-            View Offer Details
-          </button>
+        {inline ? (
+          <span className="flex items-center gap-3">
+            {button}
+            {detailsLink}
+          </span>
         ) : (
-          <span className={heroItemLink}>View Offer Details</span>
+          detailsLink
         )}
       </HeroFeatureItem>
       {interactive && (
