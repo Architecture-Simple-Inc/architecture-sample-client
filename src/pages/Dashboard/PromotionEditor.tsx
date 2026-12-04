@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { HERO_BAND } from "@/components/homeComponent/HeroFeatureItem";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -1129,15 +1130,18 @@ export default function PromotionEditor() {
                   ))}
                 </div>
               </div>
-              <div className="bg-gray-800 rounded-md p-4 flex justify-end">
-                <PromotionCard
-                  promotion={previewPromotion}
-                  layout={previewLayout}
-                  interactive={false}
-                />
+              {/* As on the homepage: the band over the top of a photo. */}
+              <div className="rounded-md overflow-hidden bg-gray-500">
+                <div className={`${HERO_BAND} p-4 pb-8`}>
+                  <PromotionCard
+                    promotion={previewPromotion}
+                    layout={previewLayout}
+                    interactive={false}
+                  />
+                </div>
               </div>
               <p className={hint}>
-                As it sits in the corner of the homepage hero. Unsaved edits are
+                As it sits in the band across the top of the homepage. Unsaved edits are
                 included.
               </p>
             </section>

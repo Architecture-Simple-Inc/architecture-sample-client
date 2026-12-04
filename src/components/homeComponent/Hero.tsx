@@ -1,15 +1,15 @@
 import { useEffect, useState, useCallback, useRef } from "react";
-import HeroCornerCard, { heroCardButton } from "./HeroCornerCard";
+import HeroFeatureItem, { HERO_BAND, heroItemButton } from "./HeroFeatureItem";
 // import HeroSocialMedia from "./HeroSocialMedia";
 // import { HashLoader } from "react-spinners";
 import { useGetAllMediaQuery } from "@/redux/features/Media/mediaApi";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "../ui/button";
 import ProjectPhoto from "@/components/Common/ProjectPhoto";
 import { toProjectImages, type ProjectImage } from "@/utils/projectImage";
 import HomepagePromotionSlot from "@/components/promotions/HomepagePromotionSlot";
 import { useGetHomeStudioVideoQuery } from "@/redux/api/catalogApi";
+import { useGetFeaturedPromotionQuery } from "@/redux/api/promotionApi";
 import FullscreenVideoPlayer, {
   type FullscreenVideoPlayerHandle,
 } from "@/components/catalog/FullscreenVideoPlayer";
@@ -72,7 +72,9 @@ function Hero() {
   const { data, isLoading: mediaLoading } = useGetAllMediaQuery({});
   // A From the Studio video put on the home page takes the hero: its chosen
   // frame fills it, and the whole picture leads to the video.
-  const { data: studioRes, isLoading: studioLoading } = useGetHomeStudioVideoQuery();
+  const { data: studioRes, isLoading: studioLoading } =
+    useGetHomeStudioVideoQuery();
+  const { data: featuredPromotion } = useGetFeaturedPromotionQuery();
   const studio = studioRes?.data ?? null;
   const isLoading = mediaLoading || studioLoading;
   const player = useRef<FullscreenVideoPlayerHandle | null>(null);
@@ -200,6 +202,8 @@ function Hero() {
   const slides: ProjectImage[] = images.length > 0 ? images : [FALLBACK_IMAGE];
 
   const detailPath = detailPathFor(latestMedia);
+  // A studio video or a promotion on the home page: the gray band shows.
+  const hasFeature = !!studio || !!featuredPromotion;
   // Opens the video's card on From the Studio, on whichever page it is.
   const studioPath = studio ? `/from-the-studio?video=${studio.id}` : null;
 
@@ -261,80 +265,77 @@ function Hero() {
         </>
       )}
 
-      {/* A studio video: "Studio Feature" card in the top-left corner, in
-          place of the project's name and credits. */}
-      {studio && (
-        <>
-          <div className="absolute top-0 left-0 right-0 h-48 z-[3] bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
-          <div className="absolute z-20 top-3 left-4 md:left-6">
-            <HeroCornerCard
-              image={videoThumbnail(studio) || studio.homeFrameUrl}
-              label="Studio Feature"
-              title={studio.title}
-            >
-              <button
-                type="button"
-                onClick={() => player.current?.open()}
-                className={`${heroCardButton} mt-2.5`}
+      {/* The top of the picture.
+          - Something featured (a studio video and/or a promotion): a flat,
+            see-through gray band, with the featured items in its top-left.
+          - Nothing featured: no band and nothing on the left.
+          - Either way, a project or portfolio on the picture has its title
+            and "Read more" in the top-right.
+          The band is click-through, so the picture under it still opens;
+          only its items take clicks. */}
+      <div
+        className={`absolute inset-x-0 top-0 z-20 pointer-events-none ${
+          hasFeature ? `${HERO_BAND} pb-8 md:pb-10` : ""
+        }`}
+      >
+        <div className="flex items-start justify-between gap-3 px-3 py-2.5 md:px-6 md:py-3">
+          {hasFeature && (
+            <div className="flex min-w-0 flex-col gap-2 md:flex-row md:items-center md:gap-8">
+              {studio && (
+                <HeroFeatureItem
+                  image={videoThumbnail(studio) || studio.homeFrameUrl}
+                  label="Studio Feature"
+                  title={studio.title}
+                  className="md:max-w-[24rem]"
+                  action={
+                    <button
+                      type="button"
+                      onClick={() => player.current?.open()}
+                      className={heroItemButton}
+                    >
+                      Watch Video
+                    </button>
+                  }
+                />
+              )}
+              {/* The homepage promotional space: the featured promotion. */}
+              <HomepagePromotionSlot
+                className={`md:max-w-[26rem] ${studio ? "md:border-l md:border-black/15 md:pl-8" : ""}`}
+              />
+            </div>
+          )}
+          {!studio && latestMedia?.title && (
+            <div className="ml-auto flex max-w-[45%] md:max-w-sm shrink-0 flex-col items-end gap-1.5 text-right">
+              <h1
+                className={`pointer-events-auto text-[12px] md:text-[16px] font-medium leading-snug line-clamp-2 ${
+                  hasFeature
+                    ? "text-black"
+                    : "text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]"
+                }`}
               >
-                Watch Video
-              </button>
-            </HeroCornerCard>
-          </div>
-          <FullscreenVideoPlayer ref={player} video={studio} />
-        </>
-      )}
-
-      {/* Hero content. The wrapper spans the screen, so it is made
-          click-through — only the title line below re-enables pointer events,
-          leaving the rest of the image to open the project. */}
-      {!studio && (
-      <div className="relative z-10 flex h-full justify-center md:justify-start px-4 md:px-6 pointer-events-none">
-        <div className="text-left text-white max-w-4xl w-full">
-          <div
-            className="absolute top-0 left-0 right-0 h-48
-        bg-gradient-to-b
-        from-black/60
-        to-transparent"
-          />
-
-          <h1 className="mt-3 text-[14px] md:text-base mix-blend-difference text-white pointer-events-auto">
-            Project Name: {latestMedia?.title || ""}
-          </h1>
-
-          {/* A portfolio entry has no architect field at all, so the label
-              would sit over the photo with nothing after it. Same for a missing
-              photo credit — an unanswered label reads as a mistake. The lines
-              below simply close up when one is absent. */}
-          {latestMedia?.architect?.trim() && (
-            <p className="text-[14px] md:text-base mix-blend-difference text-white">
-              Architect: {latestMedia.architect}
-            </p>
-          )}
-
-          {latestMedia?.photographer?.trim() && (
-            <p className="text-[14px] md:text-base mix-blend-difference text-white">
-              Photographer: {latestMedia.photographer}
-            </p>
-          )}
-
-          {detailPath && (
-            <Button
-              type="button"
-              onClick={() => navigate(detailPath)}
-              aria-label={`Read more about ${latestMedia?.title || "this project"}`}
-              className="absolute top-[4px] right-2 md:right-12 text-[14px] md:text-base pointer-events-auto cursor-pointer"
-            >
-              Read more
-            </Button>
+                {latestMedia.title}
+              </h1>
+              {/* Text only, slightly bold: dark on the band, white (with
+                  a soft shadow) straight on the photo. */}
+              {detailPath && (
+                <button
+                  type="button"
+                  onClick={() => navigate(detailPath)}
+                  aria-label={`Read more about ${latestMedia.title}`}
+                  className={`pointer-events-auto cursor-pointer text-[13px] md:text-[15px] font-semibold underline-offset-4 hover:underline ${
+                    hasFeature
+                      ? "text-black"
+                      : "text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]"
+                  }`}
+                >
+                  Read more
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>
-      )}
-
-      {/* The homepage promotional space: a featured promotion, when there is
-          one. */}
-      <HomepagePromotionSlot />
+      {studio && <FullscreenVideoPlayer ref={player} video={studio} />}
     </div>
   );
 }

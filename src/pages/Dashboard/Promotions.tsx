@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { HERO_BAND } from "@/components/homeComponent/HeroFeatureItem";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -266,14 +267,20 @@ export default function Promotions() {
                       {p.resultsCount ?? "—"}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <DropdownMenu>
+                      {/* Not modal: a modal menu leaves the page blocked when a
+                          window (the preview) opens from it, so the "..."
+                          stopped responding after the preview was closed. */}
+                      <DropdownMenu modal={false}>
                         <DropdownMenuTrigger
                           className="p-1.5 rounded-md hover:bg-gray-100 cursor-pointer"
                           aria-label={`Actions for ${p.name}`}
                         >
                           <MoreHorizontal className="w-4 h-4" />
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-white">
+                        <DropdownMenuContent
+                          align="end"
+                          className="bg-white min-w-44 [&_[role=menuitem]]:cursor-pointer"
+                        >
                           <DropdownMenuItem
                             onClick={() =>
                               navigate(`/dashboard/media/promotions/${p.id}`)
@@ -281,8 +288,11 @@ export default function Promotions() {
                           >
                             {canWrite ? "Edit" : "Open"}
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => setPreview(p)}>
-                            <Eye className="w-3.5 h-3.5" /> Preview
+                          <DropdownMenuItem
+                            onClick={() => setPreview(p)}
+                            className="justify-between"
+                          >
+                            Preview <Eye className="w-3.5 h-3.5" />
                           </DropdownMenuItem>
                           {canWrite && (
                             <>
@@ -354,28 +364,31 @@ export default function Promotions() {
       </div>
 
       <Dialog open={!!preview} onOpenChange={(open) => !open && setPreview(null)}>
-        <DialogContent className="max-w-3xl">
+        <DialogContent className="sm:max-w-2xl bg-white rounded-xl">
           <DialogHeader>
             <DialogTitle>Homepage preview — {preview?.name}</DialogTitle>
           </DialogHeader>
           {preview && (
-            <div className="flex flex-wrap gap-6 items-start justify-center bg-gray-800 p-6 rounded-md">
-              <div>
-                <p className="text-[11px] text-gray-300 mb-1">Desktop</p>
-                <PromotionCard
-                  promotion={toPublicPreview(preview)}
-                  layout="desktop"
-                  interactive={false}
-                />
-              </div>
-              <div>
-                <p className="text-[11px] text-gray-300 mb-1">Mobile</p>
-                <PromotionCard
-                  promotion={toPublicPreview(preview)}
-                  layout="mobile"
-                  interactive={false}
-                />
-              </div>
+            <div className="space-y-5">
+              {(["desktop", "mobile"] as const).map((layout) => (
+                <div key={layout}>
+                  <p className="text-xs font-medium text-gray-500 mb-1.5 capitalize">{layout}</p>
+                  {/* As on the homepage: the band over the top of a photo. */}
+                  <div
+                    className={`rounded-md overflow-hidden bg-gray-500 ${
+                      layout === "mobile" ? "w-[22rem] max-w-full" : ""
+                    }`}
+                  >
+                    <div className={`${HERO_BAND} p-3 pb-8`}>
+                      <PromotionCard
+                        promotion={toPublicPreview(preview)}
+                        layout={layout}
+                        interactive={false}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </DialogContent>

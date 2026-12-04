@@ -3,10 +3,10 @@ import { Link } from "react-router-dom";
 import type { PublicPromotion } from "@/types/promotion";
 import { projectImageUrl } from "@/utils/projectImage";
 import { formatUsd } from "@/lib/catalogUpload";
-import HeroCornerCard, {
-  heroCardButton,
-  heroCardLink,
-} from "@/components/homeComponent/HeroCornerCard";
+import HeroFeatureItem, {
+  heroItemButton,
+  heroItemLink,
+} from "@/components/homeComponent/HeroFeatureItem";
 import OfferDetailsOverlay from "./OfferDetailsOverlay";
 
 const KIND_LABEL = {
@@ -25,22 +25,21 @@ function OfferLine({ promotion }: { promotion: PublicPromotion }) {
     offer.promotionalPrice !== null
   ) {
     return (
-      <p className="text-sm text-gray-800">
-        <span className="line-through text-gray-400 mr-1.5">
+      <>
+        <span className="line-through decoration-gray-700 text-gray-600 mr-1.5">
           USD {formatUsd(offer.regularPrice)}
         </span>
         USD {formatUsd(offer.promotionalPrice)}
-      </p>
+      </>
     );
   }
-  return <p className="text-sm text-gray-800">{offer.summary}</p>;
+  return <>{offer.summary}</>;
 }
 
 /**
- * The homepage promotional space's card, in the Studio Feature's design:
- * photo in the left corner, words beside it. A small card in the corner,
- * never a banner or pop-up, so the architecture stays the subject of the
- * page. "View Offer Details" opens the terms over the page.
+ * The promotion in the white band across the top of the homepage hero, in
+ * the Studio Feature's design: small photo, bold label, title and buttons.
+ * "View Offer Details" opens the terms over the page.
  *
  * `layout="mobile"` narrows it for the admin preview; the homepage uses
  * "responsive". `interactive={false}` renders the buttons as plain text so a
@@ -50,54 +49,48 @@ export default function PromotionCard({
   promotion,
   layout = "responsive",
   interactive = true,
+  className = "",
 }: {
   promotion: PublicPromotion;
   layout?: Layout;
   interactive?: boolean;
+  className?: string;
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const image = promotion.image
-    ? projectImageUrl(promotion.image.url, 320, promotion.image.crop?.tall)
+    ? projectImageUrl(promotion.image.url, 160, promotion.image.crop?.tall)
     : promotion.product?.imageUrl;
 
   return (
     <>
-      <HeroCornerCard
+      <HeroFeatureItem
         image={image}
         label={KIND_LABEL[promotion.type]}
         title={promotion.title}
-        className={layout === "mobile" ? "!w-[20rem]" : ""}
-      >
-        {promotion.description && (
-          <p className="hidden md:block text-[13px] text-gray-600 mt-0.5 line-clamp-2">
-            {promotion.description}
-          </p>
-        )}
-        <div className="mt-1">
-          <OfferLine promotion={promotion} />
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2.5">
-          {interactive ? (
-            <>
-              <Link to={promotion.ctaUrl} className={heroCardButton}>
-                {promotion.ctaLabel}
-              </Link>
-              <button
-                type="button"
-                onClick={() => setDetailsOpen(true)}
-                className={heroCardLink}
-              >
-                View Offer Details
-              </button>
-            </>
+        meta={<OfferLine promotion={promotion} />}
+        className={`${layout === "mobile" ? "w-[20rem]" : ""} ${className}`}
+        action={
+          interactive ? (
+            <Link to={promotion.ctaUrl} className={heroItemButton}>
+              {promotion.ctaLabel}
+            </Link>
           ) : (
-            <>
-              <span className={heroCardButton}>{promotion.ctaLabel}</span>
-              <span className={heroCardLink}>View Offer Details</span>
-            </>
-          )}
-        </div>
-      </HeroCornerCard>
+            <span className={heroItemButton}>{promotion.ctaLabel}</span>
+          )
+        }
+      >
+        {interactive ? (
+          <button
+            type="button"
+            onClick={() => setDetailsOpen(true)}
+            className={heroItemLink}
+          >
+            View Offer Details
+          </button>
+        ) : (
+          <span className={heroItemLink}>View Offer Details</span>
+        )}
+      </HeroFeatureItem>
       {interactive && (
         <OfferDetailsOverlay
           code={promotion.code}
