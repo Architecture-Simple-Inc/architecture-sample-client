@@ -27,10 +27,14 @@ interface Props {
  * title large on the left, search in the middle, the filter funnel and a
  * clear button on the right, and a rule underneath.
  *
- * The title and the filter cells are both `flex-1 basis-0`, so they always
- * take equal shares and the search box sits on the page's centre line — the
- * same line as the logo above it. On a phone the title and filters share the
- * first row and the search takes the full second row.
+ * From tablet up, the title and the filter cells are both `flex-1 basis-0`,
+ * so they take equal shares and the search box sits on the page's centre
+ * line — the same line as the logo above it. On a phone the title and filters
+ * share the first row, the title taking all the room the two buttons leave
+ * (an equal half cut "From the Studio" off), and the search takes the second.
+ *
+ * The title is kept a step below the size it once had, so the page name no
+ * longer outweighs the Architecture Simple logo above it.
  */
 export default function CatalogHeader({
   title,
@@ -47,7 +51,7 @@ export default function CatalogHeader({
 
   return (
     <div className="flex flex-wrap md:flex-nowrap items-center gap-3 md:gap-4 pb-3 border-b border-gray-300">
-      <h1 className="order-1 flex-1 basis-0 min-w-0 truncate text-[26px] md:text-[32px] font-bold leading-tight text-black">
+      <h1 className="order-1 flex-1 md:basis-0 min-w-0 md:truncate text-[22px] md:text-[26px] font-bold leading-tight text-black">
         {title}
       </h1>
 
@@ -66,7 +70,7 @@ export default function CatalogHeader({
         {searchResults}
       </div>
 
-      <div className="order-2 md:order-3 flex flex-1 basis-0 min-w-0 justify-end items-center gap-2">
+      <div className="order-2 md:order-3 flex shrink-0 md:flex-1 md:basis-0 md:min-w-0 justify-end items-center gap-2">
         <Popover>
           <PopoverTrigger asChild>
             <button

@@ -1,7 +1,13 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { PublicPromotion } from "@/types/promotion";
 import { projectImageUrl } from "@/utils/projectImage";
 import { formatUsd } from "@/lib/catalogUpload";
+import HeroCornerCard, {
+  heroCardButton,
+  heroCardLink,
+} from "@/components/homeComponent/HeroCornerCard";
+import OfferDetailsOverlay from "./OfferDetailsOverlay";
 
 const KIND_LABEL = {
   ARCHITECTURAL: "Architectural Special",
@@ -19,7 +25,7 @@ function OfferLine({ promotion }: { promotion: PublicPromotion }) {
     offer.promotionalPrice !== null
   ) {
     return (
-      <p className="text-xs text-gray-700">
+      <p className="text-sm text-gray-800">
         <span className="line-through text-gray-400 mr-1.5">
           USD {formatUsd(offer.regularPrice)}
         </span>
@@ -27,116 +33,16 @@ function OfferLine({ promotion }: { promotion: PublicPromotion }) {
       </p>
     );
   }
-  return <p className="text-xs text-gray-700">{offer.summary}</p>;
-}
-
-function Actions({
-  promotion,
-  interactive,
-}: {
-  promotion: PublicPromotion;
-  interactive: boolean;
-}) {
-  const button =
-    "text-xs border border-black px-3 py-1 hover:bg-black hover:text-white transition-colors";
-  const details = "text-[11px] text-gray-500 underline underline-offset-2 hover:text-black";
-  if (!interactive) {
-    return (
-      <div className="flex items-center gap-3 mt-2">
-        <span className={button}>{promotion.ctaLabel}</span>
-        <span className={details}>View Offer Details</span>
-      </div>
-    );
-  }
-  return (
-    <div className="flex items-center gap-3 mt-2">
-      <Link to={promotion.ctaUrl} className={button}>
-        {promotion.ctaLabel}
-      </Link>
-      <Link to={promotion.detailsUrl} className={details}>
-        View Offer Details
-      </Link>
-    </div>
-  );
-}
-
-function DesktopCard({
-  promotion,
-  interactive,
-}: {
-  promotion: PublicPromotion;
-  interactive: boolean;
-}) {
-  const image = promotion.image;
-  const fallback = promotion.product?.imageUrl;
-  return (
-    <div className="w-80 bg-white/95 backdrop-blur-sm shadow-lg border border-gray-200">
-      {image ? (
-        <img
-          src={projectImageUrl(image.url, 640, image.crop?.wide)}
-          alt=""
-          className="w-full aspect-video object-cover"
-        />
-      ) : fallback ? (
-        <img src={fallback} alt="" className="w-full aspect-video object-cover" />
-      ) : null}
-      <div className="p-3">
-        <p className="text-[10px] uppercase tracking-wider text-gray-500">
-          {KIND_LABEL[promotion.type]}
-        </p>
-        <p className="text-sm text-gray-900">{promotion.title}</p>
-        <p className="text-xs text-gray-600 mt-0.5 line-clamp-2">
-          {promotion.description}
-        </p>
-        <div className="mt-1">
-          <OfferLine promotion={promotion} />
-        </div>
-        <Actions promotion={promotion} interactive={interactive} />
-      </div>
-    </div>
-  );
-}
-
-function MobileCard({
-  promotion,
-  interactive,
-}: {
-  promotion: PublicPromotion;
-  interactive: boolean;
-}) {
-  const image = promotion.image;
-  const thumb = image
-    ? projectImageUrl(image.url, 240, image.crop?.tall)
-    : promotion.product?.imageUrl;
-  return (
-    <div className="w-[min(18rem,calc(100vw-2rem))] bg-white/95 backdrop-blur-sm shadow-lg border border-gray-200 flex gap-3 p-3">
-      {thumb && (
-        <img
-          src={thumb}
-          alt=""
-          className="h-20 w-20 shrink-0 object-cover border border-gray-200"
-        />
-      )}
-      <div className="flex min-w-0 flex-col justify-between">
-        <div>
-          <p className="text-[10px] uppercase tracking-wider text-gray-500">
-            {KIND_LABEL[promotion.type]}
-          </p>
-          <p className="text-sm text-gray-900 line-clamp-2">{promotion.title}</p>
-          <OfferLine promotion={promotion} />
-        </div>
-        <Actions promotion={promotion} interactive={interactive} />
-      </div>
-    </div>
-  );
+  return <p className="text-sm text-gray-800">{offer.summary}</p>;
 }
 
 /**
- * The homepage promotional space's card. Deliberately the same weight as the
- * featured Shop item it replaces — a small card in the corner, never a banner
- * or pop-up — so the architecture stays the subject of the page.
+ * The homepage promotional space's card, in the Studio Feature's design:
+ * photo in the left corner, words beside it. A small card in the corner,
+ * never a banner or pop-up, so the architecture stays the subject of the
+ * page. "View Offer Details" opens the terms over the page.
  *
- * `layout` forces one variant for the admin preview; the homepage uses
+ * `layout="mobile"` narrows it for the admin preview; the homepage uses
  * "responsive". `interactive={false}` renders the buttons as plain text so a
  * preview can't navigate away from the editor.
  */
@@ -149,18 +55,56 @@ export default function PromotionCard({
   layout?: Layout;
   interactive?: boolean;
 }) {
-  if (layout === "desktop")
-    return <DesktopCard promotion={promotion} interactive={interactive} />;
-  if (layout === "mobile")
-    return <MobileCard promotion={promotion} interactive={interactive} />;
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const image = promotion.image
+    ? projectImageUrl(promotion.image.url, 320, promotion.image.crop?.tall)
+    : promotion.product?.imageUrl;
+
   return (
     <>
-      <div className="hidden md:block">
-        <DesktopCard promotion={promotion} interactive={interactive} />
-      </div>
-      <div className="md:hidden">
-        <MobileCard promotion={promotion} interactive={interactive} />
-      </div>
+      <HeroCornerCard
+        image={image}
+        label={KIND_LABEL[promotion.type]}
+        title={promotion.title}
+        className={layout === "mobile" ? "!w-[20rem]" : ""}
+      >
+        {promotion.description && (
+          <p className="hidden md:block text-[13px] text-gray-600 mt-0.5 line-clamp-2">
+            {promotion.description}
+          </p>
+        )}
+        <div className="mt-1">
+          <OfferLine promotion={promotion} />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2.5">
+          {interactive ? (
+            <>
+              <Link to={promotion.ctaUrl} className={heroCardButton}>
+                {promotion.ctaLabel}
+              </Link>
+              <button
+                type="button"
+                onClick={() => setDetailsOpen(true)}
+                className={heroCardLink}
+              >
+                View Offer Details
+              </button>
+            </>
+          ) : (
+            <>
+              <span className={heroCardButton}>{promotion.ctaLabel}</span>
+              <span className={heroCardLink}>View Offer Details</span>
+            </>
+          )}
+        </div>
+      </HeroCornerCard>
+      {interactive && (
+        <OfferDetailsOverlay
+          code={promotion.code}
+          open={detailsOpen}
+          onOpenChange={setDetailsOpen}
+        />
+      )}
     </>
   );
 }

@@ -1,4 +1,12 @@
 import { FinancialChart } from "@/components/Deshboard/Finacials/FinancialChart";
+import ShopOrdersPanel from "@/components/Deshboard/MediaComponet/catalog/ShopOrdersPanel";
+import { useDashboardAccess } from "@/hooks/useDashboardAccess";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Card,
   CardContent,
@@ -49,6 +57,13 @@ export default function FinancialOverviewTab() {
   });
   const canDownloadLog = useCanDownloadFinancialLog();
   const [logOpen, setLogOpen] = useState(false);
+  const [ordersOpen, setOrdersOpen] = useState(false);
+  // The Orders window carries customers' details; the roles the API lets
+  // see orders.
+  const { user } = useDashboardAccess();
+  const canSeeOrders = ["SUPER_ADMIN", "ADMIN", "MEDIA_MANAGER", "FINANCE"].includes(
+    user?.role ?? "",
+  );
   // const [archiveCompleted, { isLoading: isArchiving }] = useArchiveCompletedProjectsMutation();
   // const { data: archivedSummary } = useGetArchivedSummaryQuery();
   // const [archiveYear, setArchiveYear] = useState(new Date().getFullYear());
@@ -102,18 +117,15 @@ export default function FinancialOverviewTab() {
     shippingRevenue: 0,
     salesTaxCollected: 0,
     refunds: 0,
-    cost: { goods: 0, processingFees: 0, expenses: 0, total: 0 },
-    stockPurchases: 0,
+    cost: { processingFees: 0, expenses: 0, total: 0 },
     profit: 0,
   };
   const shopCost = shop.cost?.total || 0;
   const hasShop = shop.orderCount > 0 || shopCost > 0;
-  // Shop Cost on the panel is what the Shop spent: cost of goods plus its own
-  // expenses. Card processing fees are a cost line of their own, so a $1 item
-  // reads as $1 rather than $1.33 — the two together are still shop.cost.total,
-  // so Total Costs and profit are unchanged.
-  const shopGoodsAndExpenses =
-    (shop.cost?.goods || 0) + (shop.cost?.expenses || 0);
+  // Shop Cost is the Shop expenses entered in the expense ledger, stock
+  // included. Card processing fees are a cost line of their own; the two
+  // together are shop.cost.total, which Total Costs and profit use.
+  const shopExpenses = shop.cost?.expenses || 0;
   const shopProcessing = shop.cost?.processingFees || 0;
   const shopShipping = revenue.shopShipping ?? shop.shippingRevenue ?? 0;
   const shopIncome = (revenue.shopRevenue ?? shop.revenue ?? 0) + shopShipping;
@@ -126,6 +138,15 @@ export default function FinancialOverviewTab() {
 
   return (
     <div className="px-3 sm:px-6">
+      {/* The Shop's orders, as in Media Control → Orders. */}
+      <Dialog open={ordersOpen} onOpenChange={setOrdersOpen}>
+        <DialogContent className="sm:max-w-3xl max-h-[88vh] overflow-y-auto bg-white">
+          <DialogHeader>
+            <DialogTitle>Orders</DialogTitle>
+          </DialogHeader>
+          {ordersOpen && <ShopOrdersPanel />}
+        </DialogContent>
+      </Dialog>
       <FinancialLogDialog
         open={logOpen}
         onOpenChange={setLogOpen}
@@ -188,7 +209,11 @@ export default function FinancialOverviewTab() {
                   <div className="flex justify-between text-sm">
                     <span>Gross Revenue</span>
                     <span className="font-medium">
-                      {formatCurrency(revenue.grossRevenue || revenue.total)}
+                      {/* Projects plus the Shop. It used to fall back to Net
+                          Revenue when projects had taken nothing, which
+                          already held the Shop, and the Shop line below
+                          added it again. */}
+                      {formatCurrency((revenue.grossRevenue ?? 0) + (hasShop ? shopIncome : 0))}
                     </span>
                   </div>
 
@@ -313,29 +338,6 @@ export default function FinancialOverviewTab() {
                       -{formatCurrency(revenue.totalRefunds)}
                     </span>
                   </div>
-                  {/* The Shop's income, already net of its discounts and
-                      refunds and never including sales tax. Added after the
-                      project refunds above, so Net Revenue below still adds
-                      up on its face. */}
-                  {hasShop && (
-                    <>
-                      <div className="flex justify-between text-sm text-gray-500 pl-3 border-l-2 border-gray-200">
-                        <span>Shop Revenue</span>
-                        <span className="font-medium">
-                          {formatCurrency(revenue.shopRevenue ?? shop.revenue)}
-                        </span>
-                      </div>
-                      {/* Shipping is free now; older orders may still carry it. */}
-                      {shopShipping > 0 && (
-                        <div className="flex justify-between text-sm text-gray-500 pl-3 border-l-2 border-gray-200">
-                          <span>Shop Shipping</span>
-                          <span className="font-medium">
-                            {formatCurrency(shopShipping)}
-                          </span>
-                        </div>
-                      )}
-                    </>
-                  )}
                   <div className="flex justify-between text-sm font-bold pt-1 border-t border-gray-100">
                     <span>Net Revenue</span>
                     <span className="font-bold">
@@ -561,10 +563,20 @@ export default function FinancialOverviewTab() {
                       <ShoppingBag className="h-5 w-5 mr-2 text-teal-600" />
                       Shop
                     </h3>
-                    <span className="text-xs text-gray-500">
-                      {formatCount(shop.orderCount)} order
-                      {shop.orderCount === 1 ? "" : "s"}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-gray-500">
+                        Total Orders: {formatCount(shop.orderCount)}
+                      </span>
+                      {canSeeOrders && (
+                        <button
+                          type="button"
+                          onClick={() => setOrdersOpen(true)}
+                          className="h-7 px-3 rounded-md border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                        >
+                          Orders
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <ShopStat
@@ -578,8 +590,8 @@ export default function FinancialOverviewTab() {
                     />
                     <ShopStat
                       label="Shop Cost"
-                      value={formatCurrency(shopGoodsAndExpenses)}
-                      note="cost of goods + Shop expenses"
+                      value={formatCurrency(shopExpenses)}
+                      note="Shop expenses"
                     />
                     <ShopStat
                       label="Shop Profit"
@@ -722,27 +734,10 @@ export default function FinancialOverviewTab() {
                     />
                     <CostLine
                       label="Shop Cost"
-                      amount={shopGoodsAndExpenses}
+                      amount={shopExpenses}
                       total={totalCosts}
                       barClassName="bg-teal-500"
-                    >
-                      <div className="flex justify-between text-[11px] text-gray-500">
-                        <span>Cost of goods</span>
-                        <span>{formatCurrency(shop.cost?.goods)}</span>
-                      </div>
-                      <div className="flex justify-between text-[11px] text-gray-500">
-                        <span>Shop expenses</span>
-                        <span>{formatCurrency(shop.cost?.expenses)}</span>
-                      </div>
-                      {/* Stock is costed as it sells (in cost of goods), so
-                          the purchase itself is shown but not added. */}
-                      {(shop.stockPurchases ?? 0) > 0 && (
-                        <div className="flex justify-between text-[11px] text-gray-400 italic">
-                          <span>Stock bought (counted as it sells)</span>
-                          <span>{formatCurrency(shop.stockPurchases)}</span>
-                        </div>
-                      )}
-                    </CostLine>
+                    />
                     {/* Card fees on Shop orders. Kept apart from Shop Cost so
                         that reads as what the goods cost. */}
                     {shopProcessing > 0 && (

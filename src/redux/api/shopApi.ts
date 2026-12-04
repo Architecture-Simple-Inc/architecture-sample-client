@@ -144,6 +144,13 @@ export const shopApi = baseApi.injectEndpoints({
       query: (body) => ({ url: "/catalog/orders/expenses", method: "POST", body }),
       invalidatesTags: ["ShopOrder", "FinancialOverview"],
     }),
+    updateShopExpense: builder.mutation<
+      Envelope<ShopExpense>,
+      { id: string; date?: string; category?: ShopExpenseCategory; description?: string; amount?: number }
+    >({
+      query: ({ id, ...body }) => ({ url: `/catalog/orders/expenses/${id}`, method: "PATCH", body }),
+      invalidatesTags: ["ShopOrder", "FinancialOverview"],
+    }),
     deleteShopExpense: builder.mutation<Envelope<{ id: string }>, string>({
       query: (id) => ({ url: `/catalog/orders/expenses/${id}`, method: "DELETE" }),
       invalidatesTags: ["ShopOrder", "FinancialOverview"],
@@ -198,6 +205,7 @@ export const {
   useRejectShopRefundMutation,
   useIssueShopRefundMutation,
   useGetShopExpensesQuery,
+  useUpdateShopExpenseMutation,
   useCreateShopExpenseMutation,
   useDeleteShopExpenseMutation,
 } = shopApi;

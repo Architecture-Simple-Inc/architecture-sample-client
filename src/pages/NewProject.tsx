@@ -21,16 +21,25 @@ const sections = [
 ];
 
 function NewProject() {
-  // Arriving through a promotion: /new-project?promo=FOUNDING20. The offer is
+  // Arriving through a promotion: /new-project?promo=FOUNDING20, or a code
+  // typed in at Review & Confirm, which sets the same parameter. The offer is
   // re-read from the server, so a closed or unknown code is shown as such
   // rather than trusted.
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const promoCode = searchParams.get("promo")?.trim().toUpperCase() || "";
   const {
     data: promoOffer,
     isError: promoNotFound,
+    isFetching: promoChecking,
     refetch: refetchPromoOffer,
   } = useGetOfferDetailsQuery(promoCode, { skip: !promoCode });
+  const applyPromoCode = (code: string) => {
+    const next = new URLSearchParams(searchParams);
+    const clean = code.trim().toUpperCase();
+    if (clean) next.set("promo", clean);
+    else next.delete("promo");
+    setSearchParams(next, { replace: true });
+  };
   const openPromotion =
     promoOffer?.isOpen && promoOffer.type === "ARCHITECTURAL" ? promoOffer : null;
   const [activeSection, setActiveSection] = useState(0);
@@ -248,7 +257,7 @@ function NewProject() {
             ) : (
               <div className="relative">
                 {promoCode && (
-                  <div className="max-w-4xl mx-auto pt-6">
+                  <div className="pt-6">
                     <NewProjectPromotionBanner
                       code={promoCode}
                       offer={promoOffer}
@@ -295,6 +304,11 @@ function NewProject() {
                       updateFormData={updateFormData}
                       promotion={openPromotion}
                       onPromotionRejected={refetchPromoOffer}
+                      promoCode={promoCode}
+                      promoOffer={promoNotFound ? undefined : promoOffer}
+                      promoNotFound={promoNotFound}
+                      promoChecking={promoChecking}
+                      onApplyPromoCode={applyPromoCode}
                       onPaymentSuccess={(anon?: boolean) => {
                         setSubmittedAnonymously(Boolean(anon));
                         setPaymentSuccessful(true);

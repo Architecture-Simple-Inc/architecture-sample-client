@@ -3,7 +3,9 @@ import PromoPrice from "@/components/catalog/PromoPrice";
 import PlanInfoBubble from "@/components/catalog/PlanInfoBubble";
 import { Link } from "react-router-dom";
 import { ImageIcon } from "lucide-react";
-import CatalogHeader, { FilterSelect } from "@/components/catalog/CatalogHeader";
+import CatalogHeader, {
+  FilterSelect,
+} from "@/components/catalog/CatalogHeader";
 import { useGetShopProductsQuery } from "@/redux/api/catalogApi";
 import { ITEM_TYPE_LABELS, type ShopItemType } from "@/types/catalog";
 
@@ -55,8 +57,18 @@ export default function Shop() {
           setSort("order");
         }}
       >
-        <FilterSelect label="Item Type" value={itemType} onChange={setItemType} options={TYPE_OPTIONS} />
-        <FilterSelect label="Sort by Name" value={sort} onChange={setSort} options={SORT_OPTIONS} />
+        <FilterSelect
+          label="Item Type"
+          value={itemType}
+          onChange={setItemType}
+          options={TYPE_OPTIONS}
+        />
+        <FilterSelect
+          label="Sort by Name"
+          value={sort}
+          onChange={setSort}
+          options={SORT_OPTIONS}
+        />
       </CatalogHeader>
 
       {isLoading ? (
@@ -69,17 +81,18 @@ export default function Shop() {
         </p>
       ) : products.length === 0 ? (
         <p className="text-center text-sm text-gray-500 py-24">
-          {search || itemType ? "No items match your search." : "New items are coming soon."}
+          {search || itemType
+            ? "No items match your search."
+            : "New items are coming soon."}
         </p>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-12 pt-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-6">
           {products.map((p) => (
-            <div key={p.id} className="flex flex-col items-center text-center">
-              <span className="text-sm text-gray-600 mb-2">{ITEM_TYPE_LABELS[p.itemType]}</span>
+            <div key={p.id} className="flex flex-col text-center">
               {/* The card is one rounded box: the image, and under it the
                   title and price in a box that reads as the button. The info
                   bubble sits beside the link, not inside it. */}
-              <div className="relative w-full max-w-[280px]">
+              <div className="relative w-full">
                 <Link
                   to={`/shop/${p.slug}`}
                   className="group block rounded-xl border border-gray-300 bg-white overflow-hidden shadow-sm hover:shadow-md transition-shadow"
@@ -104,7 +117,12 @@ export default function Shop() {
                     )}
                   </div>
                   <div className="border-t border-gray-300 px-3 py-2.5 transition-colors group-hover:bg-gray-50">
-                    <span className="block text-sm text-gray-800">{p.title}</span>
+                    <span className="block text-sm text-gray-800">
+                      {p.title}
+                    </span>
+                    <span className="block text-xs text-gray-500">
+                      {ITEM_TYPE_LABELS[p.itemType]}
+                    </span>
                     <PromoPrice
                       price={p.price}
                       promotionalPrice={p.promotion?.promotionalPrice}

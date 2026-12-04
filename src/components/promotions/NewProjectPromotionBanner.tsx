@@ -18,8 +18,8 @@ export default function NewProjectPromotionBanner({
   if (notFound) {
     return (
       <div className="border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
-        The promotion link you followed ({code}) isn't valid. You can still
-        submit your project below.
+        The promo code {code} isn't valid. You can still submit your project
+        without it.
       </div>
     );
   }
@@ -37,27 +37,17 @@ export default function NewProjectPromotionBanner({
     );
   }
 
+  // An open offer is a small red note at the top right of the form; the
+  // offer's terms are a click away.
   return (
-    <div className="border border-black/80 px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <p className="text-[11px] uppercase tracking-wider text-gray-500">
-          Architectural Special
-        </p>
-        <p>
-          <span className="font-medium">{offer.title}</span> —{" "}
-          {offer.offer.summary}
-        </p>
-        <p className="text-xs text-gray-500 mt-0.5">
-          Submissions are reviewed by the architect; submitting doesn't
-          guarantee acceptance under the promotion.
-        </p>
-      </div>
+    <div className="flex justify-end">
       <Link
         to={`/offers/${offer.code}`}
         target="_blank"
-        className="text-xs underline underline-offset-2 hover:text-gray-600"
+        title={`${offer.title} — ${offer.offer.summary}`}
+        className="text-xs italic font-medium text-red-600 hover:underline underline-offset-2"
       >
-        View Offer Details
+        *Promotion Applied*
       </Link>
     </div>
   );

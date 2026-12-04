@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useConfirm } from "@/components/ui/useConfirm";
 import { toast } from "sonner";
 import { Ban, Check, FileText, Loader2, Tag } from "lucide-react";
 import {
@@ -43,6 +44,7 @@ export default function ProjectPromotionPanel({
   const { data: promo, isLoading } = useGetProjectPromotionQuery(projectId);
   const [decide, { isLoading: deciding }] = useDecideProjectPromotionMutation();
   const [termsOpen, setTermsOpen] = useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
 
   if (isLoading || !promo) return null;
 
@@ -51,11 +53,20 @@ export default function ProjectPromotionPanel({
   const handle = async (decision: "ACCEPT" | "DECLINE") => {
     const verb = decision === "ACCEPT" ? "Accept" : "Decline";
     if (
-      !window.confirm(
+      !(await confirm(
         decision === "ACCEPT"
-          ? `Accept this project under ${promo.name}? It will receive the next ${promo.code} number.`
-          : `Decline this project for ${promo.name}? The submission stays on the promotion's record.`,
-      )
+          ? {
+              title: `Accept this project under ${promo.name}?`,
+              description: `It will receive the next ${promo.code} number.`,
+              confirmLabel: "Accept",
+            }
+          : {
+              title: `Decline this project for ${promo.name}?`,
+              description: "The submission stays on the promotion's record.",
+              confirmLabel: "Decline",
+              destructive: true,
+            },
+      ))
     )
       return;
     try {
@@ -76,6 +87,7 @@ export default function ProjectPromotionPanel({
             : "border-gray-200 bg-gray-50"
       }`}
     >
+      {confirmDialog}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-sm">
           <p className="flex items-center gap-1.5 font-semibold text-gray-900">

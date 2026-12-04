@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from "react";
+import HeroCornerCard, { heroCardButton } from "./HeroCornerCard";
 // import HeroSocialMedia from "./HeroSocialMedia";
 // import { HashLoader } from "react-spinners";
 import { useGetAllMediaQuery } from "@/redux/features/Media/mediaApi";
@@ -265,29 +266,20 @@ function Hero() {
       {studio && (
         <>
           <div className="absolute top-0 left-0 right-0 h-48 z-[3] bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
-          <div className="absolute z-20 top-3 left-4 md:left-6 w-[min(20rem,calc(100vw-2rem))] bg-white/95 backdrop-blur-sm shadow-lg border border-gray-200 flex gap-3 p-3">
-            {(videoThumbnail(studio) || studio.homeFrameUrl) && (
-              <img
-                src={videoThumbnail(studio) || studio.homeFrameUrl || ""}
-                alt=""
-                className="h-20 w-20 shrink-0 object-cover border border-gray-200"
-              />
-            )}
-            <div className="flex min-w-0 flex-col justify-between">
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-gray-500">
-                  Studio Feature
-                </p>
-                <p className="text-sm text-gray-900 line-clamp-2">{studio.title}</p>
-              </div>
+          <div className="absolute z-20 top-3 left-4 md:left-6">
+            <HeroCornerCard
+              image={videoThumbnail(studio) || studio.homeFrameUrl}
+              label="Studio Feature"
+              title={studio.title}
+            >
               <button
                 type="button"
                 onClick={() => player.current?.open()}
-                className="self-start mt-1 text-xs border border-black px-3 py-1 hover:bg-black hover:text-white transition-colors cursor-pointer"
+                className={`${heroCardButton} mt-2.5`}
               >
                 Watch Video
               </button>
-            </div>
+            </HeroCornerCard>
           </div>
           <FullscreenVideoPlayer ref={player} video={studio} />
         </>
