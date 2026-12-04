@@ -305,7 +305,7 @@ function Hero() {
             </div>
           )}
           {!studio && latestMedia?.title && (
-            <div className="ml-auto flex max-w-[45%] md:max-w-sm shrink-0 flex-col items-end gap-1.5 text-right">
+            <div className="ml-auto flex max-w-[45%] md:max-w-sm shrink-0 flex-col items-end gap-[0.5px] text-right">
               <h1
                 className={`pointer-events-auto text-[12px] md:text-[16px] font-medium leading-snug line-clamp-2 ${
                   hasFeature

@@ -16,7 +16,9 @@ export const HERO_BAND = "bg-gradient-to-b from-white via-white/80 to-white/0";
  *   [button]  link (e.g. View Offer Details)
  *
  * The button sits under the photo at the photo's width (the photo widens if
- * the button's words need more room); the link lines up with the button.
+ * the button's words need more room). The lines beside the photo are evenly
+ * spaced, and the button's bottom lines up with the link's (the photo is
+ * cropped to fit).
  */
 export default function HeroFeatureItem({
   image,
@@ -42,25 +44,31 @@ export default function HeroFeatureItem({
     <div className={`flex min-w-0 items-stretch gap-2 md:gap-3 pointer-events-auto ${className}`}>
       <div className="flex shrink-0 flex-col gap-1 min-w-12 md:min-w-[72px]">
         {image && (
-          <div className="relative h-12 md:h-[72px] w-full">
+          // As tall as the words leave room for: the photo is cropped so the
+          // button's bottom lines up with the link's bottom beside it.
+          // With only a label and title beside it (the Studio Feature), the
+          // photo keeps its full size instead.
+          <div
+            className={`relative flex-1 w-full ${
+              meta || children ? "min-h-8" : "min-h-12 md:min-h-[72px]"
+            }`}
+          >
             <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" />
           </div>
         )}
         {action}
       </div>
-      <div className="flex min-w-0 flex-col justify-between gap-1">
-        <div className="min-w-0">
-          <p className="text-sm md:text-base font-semibold leading-tight text-black truncate">
-            {label}
-          </p>
-          <p className="text-[13px] md:text-[15px] leading-tight text-gray-900 truncate">
-            {title}
-          </p>
-          {meta && (
-            <p className="text-[13px] leading-tight text-gray-900 truncate mt-0.5">{meta}</p>
-          )}
-        </div>
-        {children && <div className="flex h-[22px] items-center">{children}</div>}
+      {/* Even gaps between every line, the link included. The words set the
+          item's height; the photo and button fill it. */}
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="text-sm md:text-base font-semibold leading-tight text-black truncate">
+          {label}
+        </p>
+        <p className="text-[13px] md:text-[15px] leading-tight text-gray-900 truncate">
+          {title}
+        </p>
+        {meta && <p className="text-[13px] leading-tight text-gray-900 truncate">{meta}</p>}
+        {children && <div className="flex items-center leading-tight">{children}</div>}
       </div>
     </div>
   );
