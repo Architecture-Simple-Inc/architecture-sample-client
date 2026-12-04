@@ -42,6 +42,9 @@ export default function HeroFeatureItem({
 }) {
   return (
     <div className={`flex min-w-0 items-stretch gap-2 md:gap-3 pointer-events-auto ${className}`}>
+      {/* Nothing to show here (no photo, button moved beside the link): no
+          column, so the words start at the edge rather than after a gap. */}
+      {(image || action) && (
       <div className="flex shrink-0 flex-col gap-1 min-w-12 md:min-w-[72px]">
         {image && (
           // As tall as the words leave room for: the photo is cropped so the
@@ -58,6 +61,7 @@ export default function HeroFeatureItem({
         )}
         {action}
       </div>
+      )}
       {/* Even gaps between every line, the link included. The words set the
           item's height; the photo and button fill it. */}
       <div className="flex min-w-0 flex-col gap-1">
