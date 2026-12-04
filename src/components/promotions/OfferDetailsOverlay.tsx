@@ -23,18 +23,18 @@ export default function OfferDetailsOverlay({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl bg-white p-6 sm:p-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <DialogContent className="sm:max-w-2xl max-h-[85vh] flex flex-col gap-0 overflow-hidden rounded-xl bg-white p-0">
         <DialogTitle className="sr-only">Offer details</DialogTitle>
         {isLoading ? (
-          <div className="flex justify-center py-16">
+          <div className="flex justify-center p-16">
             <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
           </div>
         ) : isError || !offer ? (
-          <p className="py-10 text-center text-sm text-gray-600">
+          <p className="p-10 text-center text-sm text-gray-600">
             This offer couldn't be loaded.
           </p>
         ) : (
-          <OfferDetailsContent offer={offer} onNavigate={() => onOpenChange(false)} />
+          <OfferDetailsContent offer={offer} onNavigate={() => onOpenChange(false)} fixedHeader />
         )}
       </DialogContent>
     </Dialog>

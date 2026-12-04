@@ -8,27 +8,45 @@ import { formatUsd } from "@/lib/catalogUpload";
  * homepage's "View Offer Details" overlay show the same thing. Old links
  * still resolve after the offer ends and say so plainly — but no call to
  * action is offered for an offer that is not open.
+ *
+ * `fixedHeader` (the overlay): the label, title and the call to action stay
+ * put and only the details between them scroll.
  */
 export default function OfferDetailsContent({
   offer,
   onNavigate,
+  fixedHeader = false,
 }: {
   offer: PublicOfferDetails;
   /** Called when the call to action is followed (the overlay closes). */
   onNavigate?: () => void;
+  fixedHeader?: boolean;
 }) {
   const { offer: pricing } = offer;
   const isShop = offer.type === "SHOP";
 
   return (
-    <div className="text-black">
-      <p className="text-[11px] uppercase tracking-wider text-gray-500">
-        {isShop ? "Shop Promotion" : "Architectural Special"}
-      </p>
-      <h1 className="text-2xl font-medium mt-1">{offer.title}</h1>
-      <p className="text-sm text-gray-700 mt-2">{offer.description}</p>
+    <div className={`text-black ${fixedHeader ? "flex min-h-0 flex-1 flex-col" : ""}`}>
+      <div className={fixedHeader ? "shrink-0 border-b border-gray-200 px-6 pt-6 pb-4 pr-12 sm:px-8" : ""}>
+        <p className="text-[11px] uppercase tracking-wider text-gray-500">
+          {isShop ? "Shop Promotion" : "Architectural Special"}
+        </p>
+        <h1 className="text-2xl font-medium mt-1">{offer.title}</h1>
+        <p className="text-sm text-gray-700 mt-2">{offer.description}</p>
+      </div>
 
-      <div className="mt-6 border-y border-gray-200 py-4 space-y-1 text-sm">
+      <div
+        className={
+          fixedHeader
+            ? "min-h-0 flex-1 overflow-y-auto px-6 pb-6 sm:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            : ""
+        }
+      >
+      <div
+        className={`border-gray-200 py-4 space-y-1 text-sm ${
+          fixedHeader ? "border-b" : "mt-6 border-y"
+        }`}
+      >
         <p>
           <span className="font-medium">Offer: </span>
           {isShop &&
@@ -36,7 +54,7 @@ export default function OfferDetailsContent({
           pricing.promotionalPrice !== null ? (
             <>
               {offer.product?.title} —{" "}
-              <span className="line-through text-gray-400">
+              <span className="line-through decoration-gray-700 text-gray-600">
                 USD {formatUsd(pricing.regularPrice)}
               </span>{" "}
               USD {formatUsd(pricing.promotionalPrice)}
@@ -82,15 +100,18 @@ export default function OfferDetailsContent({
           {offer.termsText}
         </div>
       </section>
+      </div>
 
       {offer.isOpen && (
-        <Link
-          to={offer.ctaUrl}
-          onClick={onNavigate}
-          className="inline-block mt-8 text-sm border border-black px-5 py-2 hover:bg-black hover:text-white transition-colors"
-        >
-          {offer.ctaLabel}
-        </Link>
+        <div className={fixedHeader ? "shrink-0 border-t border-gray-200 px-6 py-4 sm:px-8" : "mt-8"}>
+          <Link
+            to={offer.ctaUrl}
+            onClick={onNavigate}
+            className="inline-block text-sm border border-black px-5 py-2 hover:bg-black hover:text-white transition-colors"
+          >
+            {offer.ctaLabel}
+          </Link>
+        </div>
       )}
     </div>
   );

@@ -1,0 +1,74 @@
+import type { ReactNode } from "react";
+
+/**
+ * The band behind the featured items at the top of the homepage hero: solid
+ * white where it meets the navbar, fading into the photo below.
+ */
+export const HERO_BAND = "bg-gradient-to-b from-white via-white/80 to-white/0";
+
+/**
+ * One item in the band across the top of the homepage hero — the Studio
+ * Feature or a promotion.
+ *
+ *   [photo ]  Bold label
+ *   [photo ]  Title
+ *   [photo ]  detail (e.g. the price)
+ *   [button]  link (e.g. View Offer Details)
+ *
+ * The button sits under the photo at the photo's width (the photo widens if
+ * the button's words need more room); the link lines up with the button.
+ */
+export default function HeroFeatureItem({
+  image,
+  label,
+  title,
+  meta,
+  action,
+  children,
+  className = "",
+}: {
+  image?: string | null;
+  label: string;
+  title: string;
+  /** A line under the title, e.g. the price. */
+  meta?: ReactNode;
+  /** The main button, under the photo. Give it `heroItemButton`. */
+  action?: ReactNode;
+  /** Beside the button, at the bottom of the words, e.g. a text link. */
+  children?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`flex min-w-0 items-stretch gap-2 md:gap-3 pointer-events-auto ${className}`}>
+      <div className="flex shrink-0 flex-col gap-1 min-w-12 md:min-w-[72px]">
+        {image && (
+          <div className="relative h-12 md:h-[72px] w-full">
+            <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          </div>
+        )}
+        {action}
+      </div>
+      <div className="flex min-w-0 flex-col justify-between gap-1">
+        <div className="min-w-0">
+          <p className="text-sm md:text-base font-semibold leading-tight text-black truncate">
+            {label}
+          </p>
+          <p className="text-[13px] md:text-[15px] leading-tight text-gray-900 truncate">
+            {title}
+          </p>
+          {meta && (
+            <p className="text-[13px] leading-tight text-gray-900 truncate mt-0.5">{meta}</p>
+          )}
+        </div>
+        {children && <div className="flex h-[22px] items-center">{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+/** The item's main button: under the photo, as wide as it. */
+export const heroItemButton =
+  "block w-full text-center text-[13px] leading-5 border border-black bg-white/80 px-2 py-px text-black hover:bg-black hover:text-white transition-colors cursor-pointer whitespace-nowrap";
+/** A text link beside the button. */
+export const heroItemLink =
+  "text-[13px] text-gray-800 underline underline-offset-2 hover:text-black cursor-pointer whitespace-nowrap";
