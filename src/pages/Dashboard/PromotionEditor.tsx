@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useConfirm } from "@/components/ui/useConfirm";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft, ImagePlus, Loader2, Star } from "lucide-react";
@@ -167,6 +168,7 @@ function Section({
 }
 
 export default function PromotionEditor() {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const { id } = useParams();
   const isNew = !id || id === "new";
   const navigate = useNavigate();
@@ -384,13 +386,15 @@ export default function PromotionEditor() {
   const handlePublish = async () => {
     const verb = startsInFuture ? "Schedule" : "Publish";
     if (
-      !window.confirm(
-        `${verb} "${form.name}"? ${
+      !(await confirm({
+        title: `${verb} "${form.name}"?`,
+        description: `${
           startsInFuture
             ? `It will start ${formatInZone(zonedInputToIso(form.startsAt, timeZone), timeZone)}.`
             : "It goes live now."
         } Feature it on the homepage separately when you're ready.`,
-      )
+        confirmLabel: verb,
+      }))
     )
       return;
     const saved = await save();
@@ -422,6 +426,7 @@ export default function PromotionEditor() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-10 py-4 space-y-5">
+      {confirmDialog}
       <div className="space-y-2">
         <Link
           to="/dashboard/media/promotions"
@@ -955,13 +960,16 @@ export default function PromotionEditor() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={async () => {
                         if (
-                          window.confirm(
-                            isShop
-                              ? "End this promotion now? The regular price returns immediately."
-                              : "End this promotion now? New submissions stop; submitted projects stay in review.",
-                          )
+                          await confirm({
+                            title: "End this promotion now?",
+                            description: isShop
+                              ? "The regular price returns immediately."
+                              : "New submissions stop; submitted projects stay in review.",
+                            confirmLabel: "End promotion",
+                            destructive: true,
+                          })
                         )
                           act(() => endPromotion(promotion.id).unwrap(), "Promotion ended.");
                       }}
@@ -1042,7 +1050,15 @@ export default function PromotionEditor() {
                     <button
                       type="button"
                       onClick={async () => {
-                        if (!window.confirm("Delete this draft?")) return;
+                        if (
+                          !(await confirm({
+                            title: "Delete this draft?",
+                            description: "The draft is removed for good.",
+                            confirmLabel: "Delete",
+                            destructive: true,
+                          }))
+                        )
+                          return;
                         try {
                           await remove(promotion.id).unwrap();
                           toast.success("Draft deleted.");

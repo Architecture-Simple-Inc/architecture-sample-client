@@ -27,9 +27,8 @@ const label = "block text-xs font-medium text-gray-700 mb-1";
 const today = () => new Date().toISOString().slice(0, 10);
 
 /**
- * Shop costs that no order carries: production runs, packaging bought in bulk,
- * postage. Cost of goods and Stripe fees are booked from each order already,
- * so they are not entered here.
+ * Shop expenses: stock, production runs, packaging, postage. Together they are
+ * Shop Cost, each in full on its date. Stripe fees come from the orders.
  */
 export default function ShopExpensesDialog({
   open,
@@ -76,8 +75,8 @@ export default function ShopExpensesDialog({
         <DialogHeader>
           <DialogTitle>Shop Expenses — {periodLabel}</DialogTitle>
           <DialogDescription>
-            For costs no order carries. Cost of goods (from each item's unit cost) and
-            Stripe fees are already counted automatically — don't enter them here.
+            Everything the Shop spends, stock included, counts in Shop Cost on its date.
+            Stripe fees are counted automatically — don't enter them here.
           </DialogDescription>
         </DialogHeader>
 
@@ -144,11 +143,8 @@ export default function ShopExpensesDialog({
                   <p className="truncate">{r.description}</p>
                   <p className="text-[11px] text-gray-500">
                     {SHOP_EXPENSE_CATEGORIES[r.category] ?? r.category}
-                    {r.isStock && (
-                      <span
-                        title="Counted in Shop Cost as the items sell, not as an expense"
-                        className="text-teal-700"
-                      >
+                    {!!r.products?.length && (
+                      <span className="text-teal-700">
                         {" "}· Stock for {r.products?.map((p) => p.title).join(", ")}
                       </span>
                     )}

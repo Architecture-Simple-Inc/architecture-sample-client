@@ -12,7 +12,7 @@ export default function HomepagePromotionSlot() {
   if (isLoading || isError || !promotion) return null;
 
   return (
-    <div className="absolute z-20 bottom-6 right-4 md:right-12">
+    <div className="absolute z-20 bottom-44 md:bottom-6 right-4 md:right-12">
       <PromotionCard promotion={promotion} />
     </div>
   );

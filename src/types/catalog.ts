@@ -479,7 +479,8 @@ export interface ShopFinancials {
   revenue: number;
   shippingRevenue: number;
   salesTaxCollected: number;
-  cost: { goods: number; processingFees: number; expenses: number; total: number };
+  /** expenses: Shop Cost (every Shop expense); total adds card fees. */
+  cost: { processingFees: number; expenses: number; total: number };
   profit: number;
   paymentsReceived: number;
   refundsPaid: number;
@@ -528,11 +529,6 @@ export interface ShopExpense {
   createdBy?: { name: string | null; email: string } | null;
   /** Products whose stock this expense bought. */
   products?: { id: string; title: string }[];
-  /**
-   * Linked to a product: stock, counted in Shop Cost as the items sell
-   * rather than as an expense.
-   */
-  isStock?: boolean;
 }
 
 /** A Shop expense offered as a product's stock purchase. */

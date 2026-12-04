@@ -23,7 +23,7 @@ export default function BeginNewProjectSection({
 
         <Accordion type="single" collapsible className="w-full">
           <AccordionItem value="basic-services">
-            <AccordionTrigger className="text-sm font-medium">
+            <AccordionTrigger className="text-[15px] font-medium">
               Basic Services
             </AccordionTrigger>
             <AccordionContent>

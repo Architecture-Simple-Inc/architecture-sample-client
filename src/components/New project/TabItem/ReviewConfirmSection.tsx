@@ -1,4 +1,4 @@
-// import { Input } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import PromotionTermsAcknowledgement from "@/components/promotions/PromotionTermsAcknowledgement";
 import type { PublicOfferDetails } from "@/types/promotion";
@@ -66,10 +66,35 @@ export default function ReviewConfirmSection({
   goToPreviousSection,
   promotion = null,
   onPromotionRejected,
+  promoCode = "",
+  promoOffer,
+  promoNotFound = false,
+  promoChecking = false,
+  onApplyPromoCode,
 }: any & {
   promotion?: PublicOfferDetails | null;
   onPromotionRejected?: () => void;
+  /** The code in use, from the promotion card's link or typed in below. */
+  promoCode?: string;
+  promoOffer?: PublicOfferDetails;
+  promoNotFound?: boolean;
+  promoChecking?: boolean;
+  onApplyPromoCode?: (code: string) => void;
 }) {
+  const [promoInput, setPromoInput] = useState(promoCode);
+  useEffect(() => setPromoInput(promoCode), [promoCode]);
+  // Why a code that was entered isn't applied, in plain words.
+  const promoProblem = !promoCode || promoChecking
+    ? null
+    : promoNotFound || !promoOffer
+      ? "That promo code isn't valid."
+      : promoOffer.type !== "ARCHITECTURAL"
+        ? "That code is for the Shop, not for new projects."
+        : !promoOffer.isOpen
+          ? promoOffer.availability === "UPCOMING"
+            ? "That promotion hasn't started yet."
+            : "That promotion has ended."
+          : null;
   // Submitting under a promotion needs its terms acknowledged. If the server
   // refuses the claim (closed meanwhile, or the terms changed), the visitor
   // can re-read the terms or send the project without the promotion.
@@ -79,6 +104,12 @@ export default function ReviewConfirmSection({
   const activePromotion: PublicOfferDetails | null = withoutPromotion
     ? null
     : promotion;
+  const applyCode = () => {
+    setWithoutPromotion(false);
+    setPromotionError(null);
+    setPromoTermsAccepted(false);
+    onApplyPromoCode?.(promoInput);
+  };
 
   // A signed-in client's project links straight to their account; a visitor
   // with no account submits through the public endpoints and the studio
@@ -432,6 +463,62 @@ export default function ReviewConfirmSection({
                 {/* ${paymentDetails.amount.toFixed(2)} */}
               </span>
             </div>
+          </div>
+
+          {/* Filled in when the visitor came from a promotion card; can be
+              typed (or changed) here as well. */}
+          <div className="mb-6">
+            <Label htmlFor="promoCode" className="text-xs">
+              Promo Code
+            </Label>
+            <div className="mt-2 flex gap-2">
+              <Input
+                id="promoCode"
+                value={promoInput}
+                onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    applyCode();
+                  }
+                }}
+                placeholder="Enter a promo code"
+                autoComplete="off"
+                className="border-gray-200 uppercase"
+              />
+              {activePromotion && promoInput === promoCode ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setPromoInput("");
+                    setPromoTermsAccepted(false);
+                    onApplyPromoCode?.("");
+                  }}
+                  className="shrink-0 cursor-pointer"
+                >
+                  Remove
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={applyCode}
+                  disabled={!promoInput.trim() || promoChecking}
+                  className="shrink-0 cursor-pointer"
+                >
+                  {promoChecking ? <Loader2 className="h-4 w-4 animate-spin" /> : "Apply"}
+                </Button>
+              )}
+            </div>
+            {activePromotion && promoInput === promoCode && (
+              <p className="mt-1.5 text-sm text-red-600 italic">
+                *Promotion Applied* — {activePromotion.title}
+              </p>
+            )}
+            {promoProblem && promoInput === promoCode && (
+              <p className="mt-1.5 text-sm text-gray-600">{promoProblem}</p>
+            )}
           </div>
 
           <div className="space-y-6">

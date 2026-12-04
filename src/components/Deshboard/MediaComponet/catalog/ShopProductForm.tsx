@@ -111,8 +111,10 @@ export default function ShopProductForm({ product, onDone }: Props) {
   // left is no longer what the expense bought.
   const [costDirty, setCostDirty] = useState(!product);
   const [itemType, setItemType] = useState<ShopItemType | "">(product?.itemType ?? "");
+  // Delivery follows the type: merchandise ships; plans and digital items
+  // download.
   const [fulfillment, setFulfillment] = useState<ProductFulfillment>(
-    product?.fulfillment ?? "PHYSICAL",
+    product ? defaultFulfillment(product.itemType) : "PHYSICAL",
   );
   const [description, setDescription] = useState(product?.description ?? "");
   const [licenseText, setLicenseText] = useState(product?.licenseText ?? "");
@@ -120,6 +122,11 @@ export default function ShopProductForm({ product, onDone }: Props) {
   // architect's to edit.
   const licensePrefilled = useRef(Boolean(product?.licenseText));
   const [status, setStatus] = useState<ProductStatus>(product?.status ?? "DRAFT");
+  // Clothing is stocked by size and colour; other merchandise (books,
+  // rulers, hats) is one count.
+  const [stockKind, setStockKind] = useState<"CLOTHING" | "GENERAL">(() =>
+    product?.variants.some((v) => v.isActive && (v.size || v.color)) ? "CLOTHING" : "GENERAL",
+  );
   const [variants, setVariants] = useState<VariantRow[]>(() =>
     product?.variants.filter((v) => v.isActive).length
       ? product.variants
@@ -203,8 +210,6 @@ export default function ShopProductForm({ product, onDone }: Props) {
 
   const chooseType = (t: ShopItemType) => {
     setItemType(t);
-    // Start from the type's natural delivery; it can still be changed below
-    // (e.g. printed plan sets shipped as a physical item).
     setFulfillment(defaultFulfillment(t));
   };
 
@@ -390,6 +395,7 @@ export default function ShopProductForm({ product, onDone }: Props) {
       setLicenseText("");
       licensePrefilled.current = false;
       setVariants([newRow()]);
+      setStockKind("GENERAL");
       setNewImages([]);
       setNewFiles([]);
       onDone?.();
@@ -426,18 +432,24 @@ export default function ShopProductForm({ product, onDone }: Props) {
 
   return (
     <div className="space-y-4">
-      {/* Title + price, side by side as in the mock-up */}
+      {/* Type + price first, then the title */}
       <div className="grid grid-cols-1 md:grid-cols-[1fr_160px] gap-4">
         <div>
           <label className={label}>
-            Item Title <span className="text-red-500">*</span>
+            Item Type <span className="text-red-500">*</span>
           </label>
-          <Input
-            placeholder="Enter the item title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="border-gray-300"
-          />
+          <Select value={itemType} onValueChange={(v) => chooseType(v as ShopItemType)}>
+            <SelectTrigger className="border-gray-300 w-full">
+              <SelectValue placeholder="Select item type" />
+            </SelectTrigger>
+            <SelectContent className="bg-white">
+              {(Object.keys(ITEM_TYPE_LABELS) as ShopItemType[]).map((t) => (
+                <SelectItem key={t} value={t} className="cursor-pointer">
+                  {ITEM_TYPE_LABELS[t]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div>
           <label className={label}>
@@ -460,20 +472,14 @@ export default function ShopProductForm({ product, onDone }: Props) {
       <div className="grid grid-cols-1 md:grid-cols-[1fr_160px] gap-4">
         <div>
           <label className={label}>
-            Item Type <span className="text-red-500">*</span>
+            Item Title <span className="text-red-500">*</span>
           </label>
-          <Select value={itemType} onValueChange={(v) => chooseType(v as ShopItemType)}>
-            <SelectTrigger className="border-gray-300 w-full">
-              <SelectValue placeholder="Select item type" />
-            </SelectTrigger>
-            <SelectContent className="bg-white">
-              {(Object.keys(ITEM_TYPE_LABELS) as ShopItemType[]).map((t) => (
-                <SelectItem key={t} value={t} className="cursor-pointer">
-                  {ITEM_TYPE_LABELS[t]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Input
+            placeholder="Enter the item title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="border-gray-300"
+          />
         </div>
         {isPhysical && (
           <div className="space-y-3">
@@ -512,20 +518,9 @@ export default function ShopProductForm({ product, onDone }: Props) {
       {itemType && (
         <div>
           <label className={label}>Delivery</label>
-          <div className="inline-flex rounded-md border border-gray-300 bg-white p-0.5">
-            {(["PHYSICAL", "DIGITAL"] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setFulfillment(f)}
-                className={`px-3 py-1.5 text-xs font-medium rounded cursor-pointer ${
-                  fulfillment === f ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-50"
-                }`}
-              >
-                {f === "PHYSICAL" ? "Physical (shipped)" : "Digital (download)"}
-              </button>
-            ))}
-          </div>
+          <span className="inline-flex rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white">
+            {isPhysical ? "Physical (shipped)" : "Digital (download)"}
+          </span>
         </div>
       )}
 
@@ -574,8 +569,8 @@ export default function ShopProductForm({ product, onDone }: Props) {
           </Select>
           <p className="text-[11px] text-gray-500 mt-1">
             Required to publish. Record the purchase first as a Shop expense (Orders → Expenses,
-            or Financials → Accountant's Control → Update Overhead). Linked expenses count in Shop
-            Cost as the items sell.
+            or Financials → Accountant's Control → Update Overhead). It counts in Shop Cost in full
+            the day it is bought; here it works out the unit cost and profitability.
           </p>
         </div>
       )}
@@ -583,7 +578,58 @@ export default function ShopProductForm({ product, onDone }: Props) {
       {/* Physical: sizes / colours / stock */}
       {itemType && isPhysical && (
         <div>
-          <label className={label}>Sizes, Colors &amp; Inventory</label>
+          <label className={label}>Inventory</label>
+          <Select
+            value={stockKind}
+            onValueChange={(v) => {
+              const kind = v as "CLOTHING" | "GENERAL";
+              setStockKind(kind);
+              // Merchandise is one count: the rows fold into the first, with
+              // their stock added together.
+              if (kind === "GENERAL") {
+                setVariants((rows) => [
+                  {
+                    ...rows[0],
+                    size: "",
+                    color: "",
+                    sizeOther: false,
+                    colorOther: false,
+                    inventory: String(rows.reduce((s, r) => s + (Number(r.inventory) || 0), 0)),
+                  },
+                ]);
+              }
+            }}
+          >
+            <SelectTrigger className="border-gray-300 w-full mb-3">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="bg-white">
+              <SelectItem value="CLOTHING" className="cursor-pointer">
+                Clothing — by size and color
+              </SelectItem>
+              <SelectItem value="GENERAL" className="cursor-pointer">
+                Merchandise — books, rulers, hats and the like
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          {stockKind === "GENERAL" ? (
+            <div className="space-y-2">
+              <label className="block text-[11px] font-medium text-gray-500" htmlFor="stock-quantity">
+                Quantity in stock
+              </label>
+              <Input
+                id="stock-quantity"
+                inputMode="numeric"
+                value={variants[0]?.inventory ?? "0"}
+                onChange={(e) => {
+                  updateRow(0, { inventory: e.target.value.replace(/\D/g, "") });
+                  setCostDirty(true);
+                }}
+                className="border-gray-300 h-9 w-40"
+              />
+              <p className="text-[11px] text-gray-500">Shipping is free.</p>
+            </div>
+          ) : (
           <div className="space-y-2">
             <div className="grid grid-cols-[1fr_1fr_90px_28px] gap-2 text-[11px] font-medium text-gray-500 px-0.5">
               <span>Size (optional)</span>
@@ -644,10 +690,10 @@ export default function ShopProductForm({ product, onDone }: Props) {
             </p>
             <p className="text-[11px] text-gray-500">
               Add a row for each size and color you stock, e.g. 25 medium black and 25 large white.
-              Leave size and color as "None" for items that come in one version.
               Shipping is free.
             </p>
           </div>
+          )}
         </div>
       )}
 

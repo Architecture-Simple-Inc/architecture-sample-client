@@ -45,10 +45,15 @@ import {
 } from "@/redux/api/financialApi";
 import {
   useCreateShopExpenseMutation,
+  useUpdateShopExpenseMutation,
   useDeleteShopExpenseMutation,
   useGetShopExpensesQuery,
 } from "@/redux/api/shopApi";
-import { SHOP_EXPENSE_CATEGORIES, type ShopExpenseCategory } from "@/types/catalog";
+import {
+  SHOP_EXPENSE_CATEGORIES,
+  type ShopExpense,
+  type ShopExpenseCategory,
+} from "@/types/catalog";
 import { toast } from "sonner";
 import { Loader } from "@/components/ui/loader";
 
@@ -92,9 +97,6 @@ type RecordAs = ExpenseEntryType | "SHOP";
 const RECORD_AS: { value: RecordAs; label: string; hint: string }[] = [
   { value: "EXPENSE", label: "Business expense", hint: "Counts as overhead in the Financial Summary." },
   { value: "SHOP", label: "Shop expense", hint: "Counts toward Shop Cost in the Financial Summary." },
-  { value: "OWNER_CONTRIBUTION", label: "Owner contribution", hint: "Kept for the books. Not an expense, and not counted in overhead." },
-  { value: "LOAN", label: "Loan", hint: "Kept for the books. Not an expense, and not counted in overhead." },
-  { value: "TRANSFER", label: "Transfer", hint: "Kept for the books. Not an expense, and not counted in overhead." },
 ];
 const ENTRY_LABEL: Record<ExpenseEntryType, string> = {
   EXPENSE: "Business expense",
@@ -102,8 +104,10 @@ const ENTRY_LABEL: Record<ExpenseEntryType, string> = {
   LOAN: "Loan",
   TRANSFER: "Transfer",
 };
-const PAYMENT_METHODS = ["Card", "Bank transfer / ACH", "Check", "Cash", "Other"];
+const PAYMENT_METHODS = ["Card", "Bank transfer / ACH", "Check", "Cash"];
 const NO_METHOD = "__NONE__";
+/** "Other": the method is typed in. */
+const OTHER_METHOD = "__OTHER__";
 const RECEIPT_TYPES = "image/jpeg,image/png,image/webp,application/pdf";
 const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 
@@ -155,6 +159,8 @@ interface FormState {
   category: string;
   expenseDate: string;
   paymentMethod: string;
+  /** "Other" chosen: paymentMethod holds what was typed. */
+  methodOther: boolean;
   paymentStatus: "PAID" | "UNPAID";
   paidPersonally: boolean;
   receiptLink: string;
@@ -171,6 +177,7 @@ const emptyForm = (): FormState => ({
   category: "Rent & Facilities",
   expenseDate: today(),
   paymentMethod: "",
+  methodOther: false,
   paymentStatus: "PAID",
   paidPersonally: false,
   receiptLink: "",
@@ -197,10 +204,12 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
   const [removeReceipt] = useRemoveOverheadReceiptMutation();
   const [getReceiptLink] = useLazyGetOverheadReceiptLinkQuery();
   const [createShopExpense, { isLoading: isCreatingShop }] = useCreateShopExpenseMutation();
+  const [updateShopExpense, { isLoading: isUpdatingShop }] = useUpdateShopExpenseMutation();
   const [deleteShopExpense] = useDeleteShopExpenseMutation();
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<OverheadExpense | null>(null);
+  const [editingShop, setEditingShop] = useState<ShopExpense | null>(null);
   const [customCategory, setCustomCategory] = useState("");
   const [form, setForm] = useState<FormState>(emptyForm);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
@@ -208,13 +217,9 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
 
   // Only operating expenses are overhead; the rest is kept for the books.
   const overheadExpenses = allEntries.filter((e) => (e.entryType ?? "EXPENSE") === "EXPENSE");
-  const otherEntries = allEntries.filter((e) => (e.entryType ?? "EXPENSE") !== "EXPENSE");
   const shopExpenses = shopExpensesRes?.data ?? [];
-  // Stock bought for a product reaches Shop Cost as the items sell, so only
-  // the rest counts here.
-  const shopExpenseTotal = shopExpenses
-    .filter((e) => !e.isStock)
-    .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+  // Every Shop expense is Shop Cost, stock included, on its own date.
+  const shopExpenseTotal = shopExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
 
   // What the recurring costs come to each month. One-time costs are not part
   // of it: they are charged once, in their own month.
@@ -247,11 +252,12 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
   const isShop = form.recordAs === "SHOP";
   const isBusiness = form.recordAs === "EXPENSE";
   const hasStoredReceipt = !!editing?.receiptPublicId;
-  const saving = isCreating || isUpdating || isUploading || isCreatingShop;
+  const saving = isCreating || isUpdating || isUploading || isCreatingShop || isUpdatingShop;
 
   const closeForm = () => {
     setFormOpen(false);
     setEditing(null);
+    setEditingShop(null);
     setForm(emptyForm());
     setCustomCategory("");
     setReceiptFile(null);
@@ -259,6 +265,7 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
 
   const openNew = () => {
     setEditing(null);
+    setEditingShop(null);
     setForm(emptyForm());
     setCustomCategory("");
     setReceiptFile(null);
@@ -269,6 +276,9 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
     const entryType = expense.entryType ?? "EXPENSE";
     // A category outside the preset list was typed in via "Other".
     const isCustom = entryType === "EXPENSE" && !CATEGORY_NAMES.includes(expense.category);
+    const method = expense.paymentMethod ?? "";
+    const methodOther = !!method && !PAYMENT_METHODS.includes(method);
+    setEditingShop(null);
     setEditing(expense);
     setForm({
       recordAs: entryType,
@@ -278,7 +288,8 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
       frequency: expense.frequency,
       category: entryType !== "EXPENSE" ? "Rent & Facilities" : isCustom ? OTHER_CATEGORY : expense.category,
       expenseDate: (expense.expenseDate ?? expense.createdAt).slice(0, 10),
-      paymentMethod: expense.paymentMethod ?? "",
+      paymentMethod: method === "Other" ? "" : method,
+      methodOther,
       paymentStatus: expense.paymentStatus ?? "PAID",
       paidPersonally: !!expense.paidPersonally,
       // A stored file is shown on its own; the link box holds typed links only.
@@ -287,6 +298,23 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
       shopCategory: "MERCHANDISE",
     });
     setCustomCategory(isCustom ? expense.category : "");
+    setReceiptFile(null);
+    setFormOpen(true);
+  };
+
+  /** A Shop expense opens in the same form, as a Shop expense. */
+  const openEditShop = (expense: ShopExpense) => {
+    setEditing(null);
+    setEditingShop(expense);
+    setForm({
+      ...emptyForm(),
+      recordAs: "SHOP",
+      name: expense.description,
+      amount: String(Number(expense.amount)),
+      expenseDate: expense.date.slice(0, 10),
+      shopCategory: expense.category,
+    });
+    setCustomCategory("");
     setReceiptFile(null);
     setFormOpen(true);
   };
@@ -336,14 +364,20 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
         toast.error("Choose the date of the Shop expense.");
         return;
       }
+      const shopEntry = {
+        date: form.expenseDate,
+        category: form.shopCategory,
+        description: name,
+        amount,
+      };
       try {
-        await createShopExpense({
-          date: form.expenseDate,
-          category: form.shopCategory,
-          description: name,
-          amount,
-        }).unwrap();
-        toast.success("Shop expense added — it now counts toward Shop Cost.");
+        if (editingShop) {
+          await updateShopExpense({ id: editingShop.id, ...shopEntry }).unwrap();
+          toast.success("Shop expense updated.");
+        } else {
+          await createShopExpense(shopEntry).unwrap();
+          toast.success("Shop expense added — it now counts toward Shop Cost.");
+        }
         closeForm();
       } catch (err) {
         toast.error(apiMessage(err) || "Failed to save the Shop expense");
@@ -376,7 +410,9 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
       entryType: form.recordAs as ExpenseEntryType,
       expenseDate: form.expenseDate || null,
       vendor: form.vendor.trim() || null,
-      paymentMethod: form.paymentMethod || null,
+      paymentMethod: form.methodOther
+        ? form.paymentMethod.trim() || "Other"
+        : form.paymentMethod || null,
       paymentStatus: isBusiness ? form.paymentStatus : ("PAID" as const),
       paidPersonally: isBusiness && form.paidPersonally,
       notes: form.notes.trim() || null,
@@ -485,8 +521,7 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
               <div className="space-y-1">
                 <h3 className="text-lg font-medium">Expense List</h3>
                 <p className="text-sm text-muted-foreground">
-                  {overheadExpenses.length} expenses totaling $
-                  {monthlyEquivalent.toLocaleString(undefined, { maximumFractionDigits: 0 })}/month
+                  {overheadExpenses.length} expenses totaling {usd(monthlyEquivalent)}/month
                 </p>
               </div>
               <Button onClick={openNew} className="bg-gray-800 text-white">
@@ -552,7 +587,7 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
                 {/* Shop expenses: booked with the Shop, counted in Shop Cost. */}
                 <div className="space-y-2">
                   <div className="flex items-baseline justify-between gap-3">
-                    <h4 className="text-sm font-semibold">Shop expenses · {year}</h4>
+                    <h4 className="text-sm font-semibold">Shop Expenses · {year}</h4>
                     <span className="text-xs text-muted-foreground">
                       {usd(shopExpenseTotal)} · counted in Shop Cost
                     </span>
@@ -561,11 +596,11 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead className="w-[18%]">Date</TableHead>
-                          <TableHead className="w-[37%]">Description</TableHead>
-                          <TableHead className="w-[22%]">Category</TableHead>
+                          <TableHead className="w-[17%]">Date</TableHead>
+                          <TableHead className="w-[33%]">Description</TableHead>
+                          <TableHead className="w-[20%]">Category</TableHead>
                           <TableHead className="w-[15%]">Amount</TableHead>
-                          <TableHead className="w-[8%]" />
+                          <TableHead className="w-[15%]">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -587,11 +622,8 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
                               <TableCell className="text-sm">{showDate(e.date)}</TableCell>
                               <TableCell className="text-sm font-medium">
                                 {e.description}
-                                {e.isStock && (
-                                  <span
-                                    title="Counted in Shop Cost as the items sell, not as an expense"
-                                    className="block text-[11px] font-normal text-teal-700"
-                                  >
+                                {!!e.products?.length && (
+                                  <span className="block text-[11px] font-normal text-teal-700">
                                     Stock for {e.products?.map((p) => p.title).join(", ")}
                                   </span>
                                 )}
@@ -599,9 +631,14 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
                               <TableCell className="text-sm">{SHOP_EXPENSE_CATEGORIES[e.category] ?? e.category}</TableCell>
                               <TableCell className="text-sm">{usd(Number(e.amount))}</TableCell>
                               <TableCell>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeleteShopExpense(e.id, e.description)}>
-                                  {deleteIcon}
-                                </Button>
+                                <div className="flex space-x-1">
+                                  <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit" onClick={() => openEditShop(e)}>
+                                    {editIcon}
+                                  </Button>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8" title="Delete" onClick={() => handleDeleteShopExpense(e.id, e.description)}>
+                                    {deleteIcon}
+                                  </Button>
+                                </div>
                               </TableCell>
                             </TableRow>
                           ))
@@ -611,42 +648,6 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
                   </div>
                 </div>
 
-                {/* Owner contributions, loans and transfers: recorded, never expenses. */}
-                {otherEntries.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <h4 className="text-sm font-semibold">Owner contributions, loans &amp; transfers</h4>
-                      <span className="text-xs text-muted-foreground">not counted as expenses</span>
-                    </div>
-                    <div className="border border-gray-300 rounded-md overflow-hidden">
-                      <Table>
-                        <TableBody>
-                          {otherEntries.map((entry) => (
-                            <TableRow key={entry.id}>
-                              <TableCell className="w-[52%]">{describe(entry)}</TableCell>
-                              <TableCell className="w-[18%]">
-                                <Badge variant="outline" className="font-normal text-nowrap">
-                                  {ENTRY_LABEL[entry.entryType]}
-                                </Badge>
-                              </TableCell>
-                              <TableCell className="w-[15%]">{usd(Number(entry.amount))}</TableCell>
-                              <TableCell className="w-[15%]">
-                                <div className="flex space-x-1">
-                                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(entry)}>
-                                    {editIcon}
-                                  </Button>
-                                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDelete(entry)}>
-                                    {deleteIcon}
-                                  </Button>
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  </div>
-                )}
               </div>
 
               <div className="space-y-6">
@@ -657,7 +658,7 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
                   <CardContent className="space-y-4">
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Monthly Expenses:</span>
+                        <span className="text-muted-foreground">Expenses Billed Monthly:</span>
                         <span className="font-medium">${monthlyExpenses.toLocaleString()}</span>
                       </div>
                       {/* Legacy rows only - the frequency is no longer offered */}
@@ -668,7 +669,7 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
                         </div>
                       )}
                       <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Yearly Expenses:</span>
+                        <span className="text-muted-foreground">Expenses Billed Yearly:</span>
                         <span className="font-medium">${yearlyExpenses.toLocaleString()}</span>
                       </div>
                       <div className="flex justify-between text-sm">
@@ -678,7 +679,7 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
                       <Separator className="my-2" />
                       <div className="flex justify-between text-sm font-medium">
                         <span>Recurring per Month:</span>
-                        <span className="text-blue-600">${monthlyEquivalent.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+                        <span className="text-blue-600">{usd(monthlyEquivalent)}</span>
                       </div>
                       <div className="flex justify-between text-sm font-medium">
                         <span>Counted in {year} so far:</span>
@@ -742,9 +743,9 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
       <Dialog open={formOpen} onOpenChange={(o) => (o ? setFormOpen(true) : closeForm())}>
         <DialogContent className="sm:max-w-[560px] max-h-[88vh] overflow-y-auto bg-white border-0">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit Entry" : "Add New Expense"}</DialogTitle>
+            <DialogTitle>{editing || editingShop ? "Edit Expense" : "Add New Expense"}</DialogTitle>
             <DialogDescription>
-              {editing ? "Update the details below." : "Enter the details of the expense."}
+              {editing || editingShop ? "Update the details below." : "Enter the details of the expense."}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
@@ -753,9 +754,11 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
               <Select value={form.recordAs} onValueChange={(v) => set("recordAs", v as RecordAs)}>
                 <SelectTrigger id="expense-record-as" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent className="bg-white border border-gray-200">
-                  {/* A Shop expense lives in the Shop's books, so an existing
-                      entry cannot be moved there. */}
-                  {RECORD_AS.filter((o) => !(editing && o.value === "SHOP")).map((o) => (
+                  {/* The two live in different books, so an existing entry stays
+                      the kind it is. */}
+                  {RECORD_AS.filter(
+                    (o) => !(editing && o.value === "SHOP") && !(editingShop && o.value !== "SHOP"),
+                  ).map((o) => (
                     <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
                   ))}
                 </SelectContent>
@@ -812,8 +815,8 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  For costs no order carries, such as a production run or packaging. Cost of goods and
-                  card fees on orders are already counted automatically.
+                  Stock, production runs, packaging and the like. Every Shop expense counts in Shop
+                  Cost in full on its date; card fees on orders are counted automatically.
                 </p>
               </div>
             ) : (
@@ -831,8 +834,14 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
                   <div className="space-y-2">
                     <Label htmlFor="expense-method">Payment method</Label>
                     <Select
-                      value={form.paymentMethod || NO_METHOD}
-                      onValueChange={(v) => set("paymentMethod", v === NO_METHOD ? "" : v)}
+                      value={form.methodOther ? OTHER_METHOD : form.paymentMethod || NO_METHOD}
+                      onValueChange={(v) =>
+                        setForm((f) => ({
+                          ...f,
+                          methodOther: v === OTHER_METHOD,
+                          paymentMethod: v === NO_METHOD || v === OTHER_METHOD ? "" : v,
+                        }))
+                      }
                     >
                       <SelectTrigger id="expense-method" className="w-full"><SelectValue /></SelectTrigger>
                       <SelectContent className="bg-white border border-gray-200">
@@ -840,11 +849,17 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
                         {PAYMENT_METHODS.map((m) => (
                           <SelectItem key={m} value={m}>{m}</SelectItem>
                         ))}
-                        {form.paymentMethod && !PAYMENT_METHODS.includes(form.paymentMethod) && (
-                          <SelectItem value={form.paymentMethod}>{form.paymentMethod}</SelectItem>
-                        )}
+                        <SelectItem value={OTHER_METHOD}>Other</SelectItem>
                       </SelectContent>
                     </Select>
+                    {form.methodOther && (
+                      <Input
+                        aria-label="Payment method"
+                        placeholder="e.g. PayPal, Zelle"
+                        value={form.paymentMethod}
+                        onChange={(e) => set("paymentMethod", e.target.value)}
+                      />
+                    )}
                   </div>
                 </div>
 
@@ -992,7 +1007,7 @@ export function OverheadExpensesModal({ open, onOpenChange }: OverheadExpensesMo
           <DialogFooter className="mt-4">
             <Button variant="outline" onClick={closeForm}>Cancel</Button>
             <Button onClick={handleSave} className="bg-gray-800 text-white cursor-pointer" disabled={saving}>
-              {saving ? "Saving…" : editing ? "Update" : isShop ? "Add Shop Expense" : isBusiness ? "Add Expense" : "Record"}
+              {saving ? "Saving…" : editing || editingShop ? "Update" : isShop ? "Add Shop Expense" : isBusiness ? "Add Expense" : "Record"}
             </Button>
           </DialogFooter>
         </DialogContent>

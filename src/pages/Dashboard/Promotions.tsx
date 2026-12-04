@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useConfirm } from "@/components/ui/useConfirm";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -52,6 +53,7 @@ const LIVE = ["SCHEDULED", "ACTIVE"];
  * homepage space, and how each is doing.
  */
 export default function Promotions() {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const navigate = useNavigate();
   const { user } = useDashboardAccess();
   const canWrite = WRITERS.includes(user?.role || "");
@@ -80,12 +82,20 @@ export default function Promotions() {
     }
   };
 
-  const handleEnd = (p: Promotion) => {
+  const handleEnd = async (p: Promotion) => {
     const note =
       p.type === "ARCHITECTURAL"
-        ? " New submissions will stop; anything already submitted stays in review."
-        : " The regular price returns immediately.";
-    if (!window.confirm(`End "${p.name}" now?${note}`)) return;
+        ? "New submissions will stop; anything already submitted stays in review."
+        : "The regular price returns immediately.";
+    if (
+      !(await confirm({
+        title: `End "${p.name}" now?`,
+        description: note,
+        confirmLabel: "End promotion",
+        destructive: true,
+      }))
+    )
+      return;
     run(() => endPromotion(p.id).unwrap(), "Promotion ended.");
   };
 
@@ -101,6 +111,7 @@ export default function Promotions() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-10 py-4 space-y-5">
+      {confirmDialog}
       <div className="space-y-2">
         <Link
           to="/dashboard/media"

@@ -135,7 +135,7 @@ export default function ShopOrdersPanel() {
       {summary && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-lg bg-gray-50 border border-gray-200 p-2">
           <Stat label="Revenue" value={formatUsd(summary.revenue + summary.shippingRevenue)} hint={`incl. ${formatUsd(summary.shippingRevenue)} shipping`} />
-          <Stat label="Costs" value={formatUsd(summary.cost.total)} hint={`${formatUsd(summary.cost.goods)} goods · ${formatUsd(summary.cost.processingFees)} fees`} />
+          <Stat label="Costs" value={formatUsd(summary.cost.total)} hint={`${formatUsd(summary.cost.expenses)} Shop expenses · ${formatUsd(summary.cost.processingFees)} fees`} />
           <Stat
             label="Profit"
             value={formatUsd(summary.profit)}

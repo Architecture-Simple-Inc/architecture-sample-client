@@ -137,7 +137,6 @@ function Body({ order, canEdit }: { order: AdminShopOrder; canEdit: boolean }) {
           {order.refunded > 0 && <Row k="Refunded" v={`−${formatUsd(order.refunded)}`} />}
         </div>
         <div className="space-y-1 text-gray-600">
-          <Row k="Cost of goods" v={formatUsd(order.costOfGoods)} />
           <Row k="Stripe fee" v={formatUsd(order.stripeFee)} />
           {order.trackingNumber && (
             <p className="text-xs pt-1">

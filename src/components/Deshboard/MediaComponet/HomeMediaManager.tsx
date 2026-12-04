@@ -13,6 +13,7 @@ import {
   CheckCircle,
   ImageIcon,
   Loader2,
+  Megaphone,
   Pencil,
   Plus,
   Trash2,
@@ -26,7 +27,8 @@ import {
 } from "@/redux/features/Media/mediaApi";
 import EditMediaModal from "./EditMediaModal";
 import StudioFramePicker, { type FrameChoice } from "./StudioFramePicker";
-import { useCanEdit } from "@/hooks/useDashboardAccess";
+import { useCanEdit, useDashboardAccess } from "@/hooks/useDashboardAccess";
+import { Link } from "react-router-dom";
 import {
   useFeatureStudioVideoOnHomeMutation,
   useGetAdminStudioVideosQuery,
@@ -49,6 +51,11 @@ export default function HomeMediaManager() {
   // A view-only account reads the panel — which project is on the home page is
   // worth seeing — but every control here writes, so none of them are offered.
   const canEdit = useCanEdit();
+  const { user } = useDashboardAccess();
+  // Homepage Promotions is managed on its own page; its button sits here.
+  const canSeePromotions = ["SUPER_ADMIN", "ADMIN", "MEDIA_MANAGER", "PROJECT_MANAGER"].includes(
+    user?.role || "",
+  );
   const [updateMedia, { isLoading: isSavingFeatured }] = useUpdateMediaMutation();
 
   // Fetch featured items (isFeatured=true across all types)
@@ -200,13 +207,23 @@ export default function HomeMediaManager() {
   };
 
   return (
-    <Card className="bg-white shadow-lg border-gray-200 mt-6">
+    <Card className="bg-white shadow-lg border-gray-200">
       <CardHeader className="border-b border-gray-200 flex flex-row items-center justify-between py-4">
         <div>
           <CardTitle className="text-sm text-gray-800">Home Page Management</CardTitle>
           <p className="text-xs text-gray-500 mt-1">Control the main hero section of the website</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex shrink-0 items-center gap-2">
+          {canSeePromotions && (
+            <Link
+              to="/dashboard/media/promotions"
+              title="Architectural specials and Shop offers"
+              className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium whitespace-nowrap rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+            >
+              <Megaphone size={14} />
+              Homepage Promotions
+            </Link>
+          )}
           {canEdit && (
           <Button
             size="sm"

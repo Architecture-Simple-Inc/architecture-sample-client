@@ -12,7 +12,12 @@ import { errorMessage } from "@/lib/errorMessage";
  * Where the Google review email points, and whether it goes out on its own
  * when a contract is marked complete. Super admins and admins only.
  */
-export default function GoogleReviewSettings() {
+export default function GoogleReviewSettings({
+  embedded = false,
+}: {
+  /** Inside another box: no border of its own. */
+  embedded?: boolean;
+}) {
   const { data, isLoading } = useGetReviewRequestSettingsQuery();
   const [update, { isLoading: isSaving }] =
     useUpdateReviewRequestSettingsMutation();
@@ -34,7 +39,13 @@ export default function GoogleReviewSettings() {
   const dirty = data ? url.trim() !== data.googleReviewUrl : false;
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-4">
+    <div
+      className={
+        embedded
+          ? "p-5 space-y-4"
+          : "bg-white border border-gray-200 rounded-xl p-5 space-y-4"
+      }
+    >
       <div className="flex items-center gap-2">
         <Star className="w-4 h-4 text-amber-500" />
         <h3 className="text-sm font-semibold text-gray-900">Google Reviews</h3>

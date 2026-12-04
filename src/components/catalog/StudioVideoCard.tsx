@@ -153,8 +153,12 @@ export default function StudioVideoCard({
           })}
         </span>
       </div>
+      {/* Three lines at most. The padding sits on the wrapper: inside the
+          clamped paragraph it let a sliver of a fourth line show through. */}
       {video.description && (
-        <p className="px-3 pb-3 -mt-1 text-xs text-gray-600 line-clamp-3">{video.description}</p>
+        <div className="px-3 pb-3 -mt-1">
+          <p className="text-xs text-gray-600 line-clamp-3">{video.description}</p>
+        </div>
       )}
     </article>
   );
