@@ -154,7 +154,7 @@ export default function ClientInfoSection({
 
   return (
     <div>
-      <form onSubmit={handleSubmit} className="space-y-4 p-4">
+      <form onSubmit={handleSubmit} className="space-y-4 px-4 pb-4">
         <Label className="font-semibold mb-6">Client Information</Label>
 
         {/* Row 1: First name | M.I. | Last name */}

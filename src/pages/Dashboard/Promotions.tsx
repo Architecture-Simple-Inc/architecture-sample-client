@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HERO_BAND } from "@/components/homeComponent/HeroFeatureItem";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { Link, useNavigate } from "react-router-dom";
@@ -26,8 +26,8 @@ import {
 } from "@/components/ui/dialog";
 import {
   useArchivePromotionMutation,
+  useDeletePromotionMutation,
   useDuplicatePromotionMutation,
-  useEndPromotionMutation,
   useGetBusinessTimezoneQuery,
   useGetPromotionsQuery,
   useSetFeaturedPromotionMutation,
@@ -50,6 +50,26 @@ const WRITERS = ["SUPER_ADMIN", "ADMIN"];
 const LIVE = ["SCHEDULED", "ACTIVE"];
 
 /**
+ * Run a menu action once the "..." menu has finished closing. Opening a window
+ * (the preview, a confirmation) while the menu is still closing left the page
+ * locked against clicks after that window closed, until a refresh: the two
+ * overlays handed the page's click lock back and forth and it was never
+ * released.
+ */
+const afterMenuCloses = (fn: () => void) => setTimeout(fn, 0);
+
+/**
+ * Belt and braces for the same lock: once every window is closed, make sure
+ * the page takes clicks again.
+ */
+const releasePageLock = () =>
+  setTimeout(() => {
+    if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) {
+      document.body.style.pointerEvents = "";
+    }
+  }, 300);
+
+/**
  * Media → Homepage → Promotions: every promotion, which one holds the
  * homepage space, and how each is doing.
  */
@@ -67,7 +87,7 @@ export default function Promotions() {
   const { data: timeZone = "America/Los_Angeles" } = useGetBusinessTimezoneQuery();
 
   const [setFeatured] = useSetFeaturedPromotionMutation();
-  const [endPromotion] = useEndPromotionMutation();
+  const [deletePromotion] = useDeletePromotionMutation();
   const [archive] = useArchivePromotionMutation();
   const [unarchive] = useUnarchivePromotionMutation();
   const [duplicate] = useDuplicatePromotionMutation();
@@ -83,22 +103,35 @@ export default function Promotions() {
     }
   };
 
-  const handleEnd = async (p: Promotion) => {
-    const note =
-      p.type === "ARCHITECTURAL"
-        ? "New submissions will stop; anything already submitted stays in review."
-        : "The regular price returns immediately.";
-    if (
-      !(await confirm({
-        title: `End "${p.name}" now?`,
-        description: note,
-        confirmLabel: "End promotion",
-        destructive: true,
-      }))
-    )
-      return;
-    run(() => endPromotion(p.id).unwrap(), "Promotion ended.");
+  const handleDelete = async (p: Promotion) => {
+    const live = LIVE.includes(p.status);
+    const note = !p.publishedAt
+      ? "This draft will be removed permanently."
+      : [
+          live &&
+            (p.type === "ARCHITECTURAL"
+              ? "It ends now: new submissions stop, and anything already submitted stays in review."
+              : "It ends now and the regular price returns immediately."),
+          p.featured && "It comes off the homepage.",
+          "Projects, proposals and orders that used it keep their record of it.",
+        ]
+          .filter(Boolean)
+          .join(" ");
+    const ok = await confirm({
+      title: `Delete "${p.name}"?`,
+      description: note,
+      confirmLabel: "Delete promotion",
+      destructive: true,
+    });
+    releasePageLock();
+    if (!ok) return;
+    run(() => deletePromotion(p.id).unwrap(), "Promotion deleted.");
   };
+
+  // The preview has closed: make sure nothing is left blocking the page.
+  useEffect(() => {
+    if (!preview) releasePageLock();
+  }, [preview]);
 
   const handleDuplicate = async (p: Promotion) => {
     try {
@@ -289,7 +322,7 @@ export default function Promotions() {
                             {canWrite ? "Edit" : "Open"}
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            onClick={() => setPreview(p)}
+                            onClick={() => afterMenuCloses(() => setPreview(p))}
                             className="justify-between"
                           >
                             Preview <Eye className="w-3.5 h-3.5" />
@@ -321,11 +354,6 @@ export default function Promotions() {
                                     Feature on homepage
                                   </DropdownMenuItem>
                                 ))}
-                              {live && (
-                                <DropdownMenuItem onClick={() => handleEnd(p)}>
-                                  End promotion
-                                </DropdownMenuItem>
-                              )}
                               <DropdownMenuItem onClick={() => handleDuplicate(p)}>
                                 Duplicate
                               </DropdownMenuItem>
@@ -350,6 +378,13 @@ export default function Promotions() {
                                     Archive
                                   </DropdownMenuItem>
                                 ))}
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                onClick={() => afterMenuCloses(() => handleDelete(p))}
+                                className="text-red-600 focus:text-red-700"
+                              >
+                                Delete promotion
+                              </DropdownMenuItem>
                             </>
                           )}
                         </DropdownMenuContent>
@@ -364,7 +399,11 @@ export default function Promotions() {
       </div>
 
       <Dialog open={!!preview} onOpenChange={(open) => !open && setPreview(null)}>
-        <DialogContent className="sm:max-w-2xl bg-white rounded-xl">
+        <DialogContent
+          className="sm:max-w-2xl bg-white rounded-xl"
+          // The menu item that opened it is gone; don't try to focus it.
+          onCloseAutoFocus={(e) => e.preventDefault()}
+        >
           <DialogHeader>
             <DialogTitle>Homepage preview — {preview?.name}</DialogTitle>
           </DialogHeader>

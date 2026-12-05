@@ -29,7 +29,7 @@ export default function OfferDetailsContent({
     <div className={`text-black ${fixedHeader ? "flex min-h-0 flex-1 flex-col" : ""}`}>
       <div className={fixedHeader ? "shrink-0 border-b border-gray-200 px-6 pt-6 pb-4 pr-12 sm:px-8" : ""}>
         <p className="text-[11px] uppercase tracking-wider text-gray-500">
-          {isShop ? "Shop Promotion" : "Architectural Special"}
+          {isShop ? "Shop Promotion" : "Special Promotion"}
         </p>
         <h1 className="text-2xl font-medium mt-1">{offer.title}</h1>
         <p className="text-sm text-gray-700 mt-2">{offer.description}</p>

@@ -31,10 +31,7 @@ export default function PromotionTermsAcknowledgement({
           checked={accepted}
           onChange={(e) => onChange(e.target.checked)}
         />
-        <span>
-          I have read and agree to the promotion terms
-          {offer.termsVersion ? ` (version ${offer.termsVersion})` : ""}.
-        </span>
+        <span>I have read and agree to the promotion terms.</span>
       </label>
     </div>
   );

@@ -101,6 +101,9 @@ export default function ReviewConfirmSection({
   const [promoTermsAccepted, setPromoTermsAccepted] = useState(false);
   const [withoutPromotion, setWithoutPromotion] = useState(false);
   const [promotionError, setPromotionError] = useState<string | null>(null);
+  // Under a promotion, Submit stays off until its terms are agreed to (the
+  // server refuses the claim without it too).
+  const termsPending = !!promotion && !withoutPromotion && !promoTermsAccepted;
   const activePromotion: PublicOfferDetails | null = withoutPromotion
     ? null
     : promotion;
@@ -495,7 +498,7 @@ export default function ReviewConfirmSection({
                     setPromoTermsAccepted(false);
                     onApplyPromoCode?.("");
                   }}
-                  className="shrink-0 cursor-pointer"
+                  className="shrink-0 cursor-pointer hover:bg-black hover:text-white"
                 >
                   Remove
                 </Button>
@@ -688,9 +691,14 @@ export default function ReviewConfirmSection({
           <ThumbprintButton
             onClick={handleSubmit}
             text={isSubmitting ? "Submitting Project..." : "Submit Project"}
-            disabled={isSubmitting}
+            disabled={isSubmitting || termsPending}
           />
         </div>
+        {termsPending && (
+          <p className="mt-3 text-center text-sm text-gray-600">
+            Agree to the promotion terms above to submit your project.
+          </p>
+        )}
       </div>
     </div>
   );

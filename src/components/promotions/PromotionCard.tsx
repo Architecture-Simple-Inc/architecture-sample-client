@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { PublicPromotion } from "@/types/promotion";
 import { projectImageUrl } from "@/utils/projectImage";
@@ -6,18 +6,18 @@ import { formatUsd } from "@/lib/catalogUpload";
 import HeroFeatureItem, {
   heroItemButton,
   heroItemLink,
+  heroItemSplitButton,
+  heroItemSplitHalf,
 } from "@/components/homeComponent/HeroFeatureItem";
 import OfferDetailsOverlay from "./OfferDetailsOverlay";
 
 const KIND_LABEL = {
-  ARCHITECTURAL: "Architectural Special",
+  ARCHITECTURAL: "Special Promotion",
   SHOP: "Shop Promotion",
 } as const;
 
 type Layout = "responsive" | "desktop" | "mobile";
 
-/** The button when it sits beside the link: sized to its words, not a column. */
-const inlineButton = heroItemButton.replace("block w-full", "inline-block w-auto");
 
 /** "$80 $64" for Shop promotions, the offer in words otherwise. */
 function OfferLine({ promotion }: { promotion: PublicPromotion }) {
@@ -60,26 +60,45 @@ export default function PromotionCard({
   className?: string;
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const image = promotion.image
-    ? projectImageUrl(promotion.image.url, 160, promotion.image.crop?.tall)
-    : promotion.product?.imageUrl;
+  // A special promotion has no photo (the editor offers none, and one saved
+  // before that is ignored): its words start at the edge of the band.
+  const special = promotion.type === "ARCHITECTURAL";
+  const image = special
+    ? null
+    : promotion.image
+      ? projectImageUrl(promotion.image.url, 160, promotion.image.crop?.tall)
+      : promotion.product?.imageUrl;
 
-  // An architectural promotion has no photo, so its button would sit alone in
-  // an empty column. It moves down beside "View Offer Details" instead, the
-  // two side by side on one line.
-  const inline = promotion.type === "ARCHITECTURAL";
-  const button = interactive ? (
-    <Link
-      to={promotion.ctaUrl}
-      className={inline ? inlineButton : heroItemButton}
-    >
-      {promotion.ctaLabel}
-    </Link>
-  ) : (
-    <span className={inline ? inlineButton : heroItemButton}>
-      {promotion.ctaLabel}
+  // Interactive halves navigate or open the details; in a preview they're
+  // plain text so the editor can't be left by accident.
+  const go = (className: string, children: ReactNode) =>
+    interactive ? (
+      <Link to={promotion.ctaUrl} className={className}>
+        {children}
+      </Link>
+    ) : (
+      <span className={className}>{children}</span>
+    );
+  const details = (className: string, children: ReactNode) =>
+    interactive ? (
+      <button type="button" onClick={() => setDetailsOpen(true)} className={className}>
+        {children}
+      </button>
+    ) : (
+      <span className={className}>{children}</span>
+    );
+
+  // Special promotion: one two-sided button — "Start Your Project | View
+  // Details" — the left half opens the New Project form, the right half the
+  // offer's details.
+  const splitButton = (
+    <span className={heroItemSplitButton}>
+      {go(heroItemSplitHalf, promotion.ctaLabel)}
+      <span aria-hidden className="w-px self-stretch bg-black" />
+      {details(heroItemSplitHalf, "View Details")}
     </span>
   );
+  const button = go(heroItemButton, promotion.ctaLabel);
   const detailsLink = interactive ? (
     <button
       type="button"
@@ -100,16 +119,9 @@ export default function PromotionCard({
         title={promotion.title}
         meta={<OfferLine promotion={promotion} />}
         className={`${layout === "mobile" ? "w-[20rem]" : ""} ${className}`}
-        action={inline ? undefined : button}
+        action={special ? undefined : button}
       >
-        {inline ? (
-          <span className="flex items-center gap-3">
-            {button}
-            {detailsLink}
-          </span>
-        ) : (
-          detailsLink
-        )}
+        {special ? splitButton : detailsLink}
       </HeroFeatureItem>
       {interactive && (
         <OfferDetailsOverlay

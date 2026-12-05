@@ -9,7 +9,6 @@ import {
   useCreatePromotionMutation,
   useDeletePromotionMutation,
   useDuplicatePromotionMutation,
-  useEndPromotionMutation,
   useGetBusinessTimezoneQuery,
   useGetPromotionDefaultsQuery,
   useGetPromotionQuery,
@@ -121,7 +120,7 @@ function computeOffer(
   const summary =
     pricingType === "FIXED_PRICE"
       ? type === "ARCHITECTURAL"
-        ? `Architectural services for ${usd(value)}`
+        ? `Architectural Services for ${usd(value)}`
         : `Now ${usd(value)}`
       : pricingType === "PERCENT_OFF"
         ? `${value}% off${subject}`
@@ -189,7 +188,6 @@ export default function PromotionEditor() {
   const [update, { isLoading: isSaving }] = useUpdatePromotionMutation();
   const [publish, { isLoading: isPublishing }] = usePublishPromotionMutation();
   const [unpublish] = useUnpublishPromotionMutation();
-  const [endPromotion] = useEndPromotionMutation();
   const [archive] = useArchivePromotionMutation();
   const [unarchive] = useUnarchivePromotionMutation();
   const [duplicate] = useDuplicatePromotionMutation();
@@ -263,7 +261,9 @@ export default function PromotionEditor() {
       out.allowCodeStacking = form.allowCodeStacking;
     if (differs("limitType")) out.limitType = form.limitType;
     if (differs("quantityLimit"))
-      out.quantityLimit = form.quantityLimit ? Number(form.quantityLimit) : null;
+      out.quantityLimit = form.quantityLimit
+        ? Number(form.quantityLimit)
+        : null;
     if (differs("startsAt")) out.startsAt = toIso(form.startsAt);
     if (differs("endsAt")) out.endsAt = toIso(form.endsAt);
     if (differs("termsText")) out.termsText = form.termsText;
@@ -283,7 +283,9 @@ export default function PromotionEditor() {
   const previewPromotion = useMemo((): PublicPromotion | null => {
     if (!form) return null;
     const regular =
-      form.type === "SHOP" && selectedProduct ? Number(selectedProduct.price) : null;
+      form.type === "SHOP" && selectedProduct
+        ? Number(selectedProduct.price)
+        : null;
     return {
       code: form.code || "CODE",
       type: form.type,
@@ -371,7 +373,9 @@ export default function PromotionEditor() {
         }
         const created = await create(changes).unwrap();
         toast.success("Draft saved.");
-        navigate(`/dashboard/media/promotions/${created.id}`, { replace: true });
+        navigate(`/dashboard/media/promotions/${created.id}`, {
+          replace: true,
+        });
         return created;
       }
       if (!dirty) return promotion!;
@@ -402,9 +406,47 @@ export default function PromotionEditor() {
     if (!saved || isNew) return;
     try {
       await publish(promotion!.id).unwrap();
-      toast.success(startsInFuture ? "Promotion scheduled." : "Promotion is live.");
+      toast.success(
+        startsInFuture ? "Promotion scheduled." : "Promotion is live.",
+      );
     } catch (err) {
       fail(err, "Could not publish.");
+    }
+  };
+
+  /**
+   * Delete from the dashboard. A draft goes for good; a published promotion
+   * is ended (if running), taken off the homepage and hidden, while the
+   * projects, proposals and orders that used it keep their record.
+   */
+  const handleDelete = async () => {
+    if (!promotion) return;
+    const isDraft = !promotion.publishedAt;
+    if (
+      !(await confirm({
+        title: isDraft ? "Delete this draft?" : `Delete "${promotion.name}"?`,
+        description: isDraft
+          ? "The draft is removed for good."
+          : [
+              live &&
+                (isShop
+                  ? "It ends now and the regular price returns immediately."
+                  : "It ends now: new submissions stop, and submitted projects stay in review."),
+              "Projects, proposals and orders that used it keep their record of it.",
+            ]
+              .filter(Boolean)
+              .join(" "),
+        confirmLabel: "Delete promotion",
+        destructive: true,
+      }))
+    )
+      return;
+    try {
+      await remove(promotion.id).unwrap();
+      toast.success(isDraft ? "Draft deleted." : "Promotion deleted.");
+      navigate("/dashboard/media/promotions");
+    } catch (err) {
+      fail(err, "Could not delete.");
     }
   };
 
@@ -510,7 +552,8 @@ export default function PromotionEditor() {
                   placeholder="FOUNDING20"
                 />
                 <p className={hint}>
-                  Used in links and project identifiers (e.g. {form.code || "FOUNDING20"}
+                  Used in links and project identifiers (e.g.{" "}
+                  {form.code || "FOUNDING20"}
                   -001). Fixed once published.
                 </p>
               </div>
@@ -567,6 +610,9 @@ export default function PromotionEditor() {
               </p>
             </div>
 
+            {/* Special promotions show no photo on the homepage; only Shop
+                promotions take an image. */}
+            {isShop && (
             <div className="space-y-2">
               <span className={label}>Image (optional)</span>
               {isNew ? (
@@ -627,7 +673,9 @@ export default function PromotionEditor() {
                 <p className={hint}>No image.</p>
               )}
               {isShop && !promotion?.image && (
-                <p className={hint}>Without one, the product's photo is used.</p>
+                <p className={hint}>
+                  Without one, the product's photo is used.
+                </p>
               )}
               <input
                 ref={fileRef}
@@ -640,6 +688,7 @@ export default function PromotionEditor() {
                 }}
               />
             </div>
+            )}
           </Section>
 
           {isShop && (
@@ -660,13 +709,16 @@ export default function PromotionEditor() {
                   !products.some((p) => p.id === promotion.product!.id) && (
                     <option value={promotion.product.id}>
                       {promotion.product.title}
-                      {promotion.product.removed ? " (removed)" : " (not active)"}
+                      {promotion.product.removed
+                        ? " (removed)"
+                        : " (not active)"}
                     </option>
                   )}
               </select>
               <p className={hint}>
                 Only active products are listed. Removing the promotion from the
-                homepage does not stop the discount — end the promotion to do that.
+                homepage does not stop the discount — end the promotion to do
+                that.
               </p>
             </Section>
           )}
@@ -689,7 +741,9 @@ export default function PromotionEditor() {
                 <label
                   key={value}
                   className={`flex items-center gap-2 border rounded-md px-3 py-2 text-sm ${
-                    form.pricingType === value ? "border-black" : "border-gray-200"
+                    form.pricingType === value
+                      ? "border-black"
+                      : "border-gray-200"
                   } ${lockPricing ? "opacity-60" : "cursor-pointer"}`}
                 >
                   <input
@@ -751,8 +805,8 @@ export default function PromotionEditor() {
                 <span>
                   Allow discount codes on top of this promotion
                   <span className={`block ${hint}`}>
-                    Off by default: while this promotion applies, discount
-                    codes can't be used on this product.
+                    Off by default: while this promotion applies, discount codes
+                    can't be used on this product.
                   </span>
                 </span>
               </label>
@@ -763,14 +817,21 @@ export default function PromotionEditor() {
             <div className="grid sm:grid-cols-2 gap-2">
               {(
                 [
-                  ["QUANTITY", isShop ? "Quantity of units" : "Number of accepted projects"],
+                  [
+                    "QUANTITY",
+                    isShop
+                      ? "Quantity of units"
+                      : "Number of accepted projects",
+                  ],
                   ["DATE_RANGE", "Date range"],
                 ] as const
               ).map(([value, text]) => (
                 <label
                   key={value}
                   className={`flex items-center gap-2 border rounded-md px-3 py-2 text-sm ${
-                    form.limitType === value ? "border-black" : "border-gray-200"
+                    form.limitType === value
+                      ? "border-black"
+                      : "border-gray-200"
                   } ${lockPricing ? "opacity-60" : "cursor-pointer"}`}
                 >
                   <input
@@ -785,7 +846,8 @@ export default function PromotionEditor() {
                               ...f,
                               limitType: value,
                               // One limit or the other, never both.
-                              quantityLimit: value === "QUANTITY" ? f.quantityLimit : "",
+                              quantityLimit:
+                                value === "QUANTITY" ? f.quantityLimit : "",
                               endsAt: value === "DATE_RANGE" ? f.endsAt : "",
                             }
                           : f,
@@ -800,7 +862,7 @@ export default function PromotionEditor() {
             {form.limitType === "QUANTITY" && (
               <div className="space-y-1 w-48">
                 <label className={label} htmlFor="promo-qty">
-                  {isShop ? "Promotional units" : "Accepted projects"}
+                  {isShop ? "Promotional units" : "Accepted Projects"}
                 </label>
                 <input
                   id="promo-qty"
@@ -825,7 +887,9 @@ export default function PromotionEditor() {
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className={label} htmlFor="promo-start">
-                  {form.limitType === "DATE_RANGE" ? "Starts" : "Publish at (optional)"}
+                  {form.limitType === "DATE_RANGE"
+                    ? "Starts"
+                    : "Publish at (optional)"}
                 </label>
                 <input
                   id="promo-start"
@@ -883,7 +947,9 @@ export default function PromotionEditor() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className={hint}>
                 Shown behind “View Offer Details”
-                {isShop ? " and on the product page" : " and on the New Project form"}
+                {isShop
+                  ? " and on the product page"
+                  : " and on the New Project form"}
                 . Each published version is kept, so applicants stay tied to the
                 terms they saw.
                 {promotion?.termsVersions?.length
@@ -938,7 +1004,9 @@ export default function PromotionEditor() {
                     onClick={() =>
                       act(
                         () =>
-                          setFeatured(promotion.featured ? null : promotion.id).unwrap(),
+                          setFeatured(
+                            promotion.featured ? null : promotion.id,
+                          ).unwrap(),
                         promotion.featured
                           ? "Removed from the homepage."
                           : "Now featured on the homepage.",
@@ -947,13 +1015,18 @@ export default function PromotionEditor() {
                     className="w-full inline-flex items-center justify-center gap-1.5 border border-amber-300 bg-amber-50 text-amber-900 text-sm py-2 rounded-md hover:bg-amber-100 cursor-pointer"
                   >
                     <Star className="w-4 h-4" />
-                    {promotion.featured ? "Remove from homepage" : "Feature on homepage"}
+                    {promotion.featured
+                      ? "Remove from homepage"
+                      : "Feature on homepage"}
                   </button>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() =>
-                        act(() => unpublish(promotion.id).unwrap(), "Moved back to draft.")
+                        act(
+                          () => unpublish(promotion.id).unwrap(),
+                          "Moved back to draft.",
+                        )
                       }
                       className="border border-gray-300 text-xs py-2 rounded-md hover:bg-gray-50 cursor-pointer"
                     >
@@ -961,22 +1034,10 @@ export default function PromotionEditor() {
                     </button>
                     <button
                       type="button"
-                      onClick={async () => {
-                        if (
-                          await confirm({
-                            title: "End this promotion now?",
-                            description: isShop
-                              ? "The regular price returns immediately."
-                              : "New submissions stop; submitted projects stay in review.",
-                            confirmLabel: "End promotion",
-                            destructive: true,
-                          })
-                        )
-                          act(() => endPromotion(promotion.id).unwrap(), "Promotion ended.");
-                      }}
+                      onClick={handleDelete}
                       className="border border-red-200 text-red-700 text-xs py-2 rounded-md hover:bg-red-50 cursor-pointer"
                     >
-                      End promotion
+                      Delete promotion
                     </button>
                   </div>
                 </>
@@ -1030,7 +1091,10 @@ export default function PromotionEditor() {
                       <button
                         type="button"
                         onClick={() =>
-                          act(() => unarchive(promotion.id).unwrap(), "Restored.")
+                          act(
+                            () => unarchive(promotion.id).unwrap(),
+                            "Restored.",
+                          )
                         }
                         className="underline text-gray-600 hover:text-black cursor-pointer"
                       >
@@ -1047,30 +1111,13 @@ export default function PromotionEditor() {
                         Archive
                       </button>
                     ))}
-                  {!published && (
+                  {!live && (
                     <button
                       type="button"
-                      onClick={async () => {
-                        if (
-                          !(await confirm({
-                            title: "Delete this draft?",
-                            description: "The draft is removed for good.",
-                            confirmLabel: "Delete",
-                            destructive: true,
-                          }))
-                        )
-                          return;
-                        try {
-                          await remove(promotion.id).unwrap();
-                          toast.success("Draft deleted.");
-                          navigate("/dashboard/media/promotions");
-                        } catch (err) {
-                          fail(err, "Could not delete.");
-                        }
-                      }}
+                      onClick={handleDelete}
                       className="underline text-red-600 cursor-pointer"
                     >
-                      Delete draft
+                      {published ? "Delete promotion" : "Delete draft"}
                     </button>
                   )}
                 </div>
@@ -1080,22 +1127,28 @@ export default function PromotionEditor() {
 
           {promotion && (
             <section className="border border-gray-200 rounded-xl bg-white p-5 space-y-1.5 text-sm">
-              <h2 className="text-sm font-semibold text-gray-900 mb-2">Tracking</h2>
+              <h2 className="text-sm font-semibold text-gray-900 mb-2">
+                Tracking
+              </h2>
               <p>
-                {promotion.type === "ARCHITECTURAL" ? "Accepted projects" : "Units sold"}:{" "}
-                <span className="font-medium">{promotion.progressCount}</span>
+                {promotion.type === "ARCHITECTURAL"
+                  ? "Accepted Projects"
+                  : "Units sold"}
+                : <span className="font-medium">{promotion.progressCount}</span>
                 {promotion.quantityLimit ? ` / ${promotion.quantityLimit}` : ""}
               </p>
               {promotion.publishedAt && (
                 <p className="text-gray-600">
-                  First published {formatInZone(promotion.publishedAt, timeZone)}
+                  First published{" "}
+                  {formatInZone(promotion.publishedAt, timeZone)}
                 </p>
               )}
               {promotion.closedAt && (
                 <p className="text-gray-600">
                   {promotion.status === "EXPIRED" ? "Expired" : "Closed"}{" "}
                   {formatInZone(promotion.closedAt, timeZone)}
-                  {promotion.closedReason === "LIMIT_REACHED" && " (limit reached)"}
+                  {promotion.closedReason === "LIMIT_REACHED" &&
+                    " (limit reached)"}
                 </p>
               )}
               {live && (
@@ -1122,7 +1175,9 @@ export default function PromotionEditor() {
                       type="button"
                       onClick={() => setPreviewLayout(l)}
                       className={`px-2.5 py-1 capitalize cursor-pointer ${
-                        previewLayout === l ? "bg-black text-white" : "hover:bg-gray-50"
+                        previewLayout === l
+                          ? "bg-black text-white"
+                          : "hover:bg-gray-50"
                       }`}
                     >
                       {l}
@@ -1141,8 +1196,8 @@ export default function PromotionEditor() {
                 </div>
               </div>
               <p className={hint}>
-                As it sits in the band across the top of the homepage. Unsaved edits are
-                included.
+                As it sits in the band across the top of the homepage. Unsaved
+                edits are included.
               </p>
             </section>
           )}
@@ -1184,7 +1239,9 @@ function TimeZoneNote({
   onChange: (tz: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const zones = TIME_ZONES.includes(timeZone) ? TIME_ZONES : [timeZone, ...TIME_ZONES];
+  const zones = TIME_ZONES.includes(timeZone)
+    ? TIME_ZONES
+    : [timeZone, ...TIME_ZONES];
   if (editing) {
     return (
       <div className="flex items-center gap-2">

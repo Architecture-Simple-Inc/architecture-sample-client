@@ -69,7 +69,9 @@ const OTHER = "__other__";
 const fromStored = (value: string | null, options: string[]) => {
   const v = value?.trim() ?? "";
   const listed = options.find((o) => o.toLowerCase() === v.toLowerCase());
-  return listed ? { value: listed, other: false } : { value: v, other: v !== "" };
+  return listed
+    ? { value: listed, other: false }
+    : { value: v, other: v !== "" };
 };
 
 const newRow = (): VariantRow => ({
@@ -105,12 +107,16 @@ export default function ShopProductForm({ product, onDone }: Props) {
   const [price, setPrice] = useState(product ? product.price.toFixed(2) : "");
   // The Shop expense that bought this item's stock. The unit cost is worked
   // out from it: amount ÷ units in stock.
-  const [shopExpenseId, setShopExpenseId] = useState(product?.shopExpense?.id ?? "");
+  const [shopExpenseId, setShopExpenseId] = useState(
+    product?.shopExpense?.id ?? "",
+  );
   // An item already on file keeps the unit cost it was saved with until the
   // expense or the stock is changed here — after some have sold, the stock
   // left is no longer what the expense bought.
   const [costDirty, setCostDirty] = useState(!product);
-  const [itemType, setItemType] = useState<ShopItemType | "">(product?.itemType ?? "");
+  const [itemType, setItemType] = useState<ShopItemType | "">(
+    product?.itemType ?? "",
+  );
   // Delivery follows the type: merchandise ships; plans and digital items
   // download.
   const [fulfillment, setFulfillment] = useState<ProductFulfillment>(
@@ -121,11 +127,15 @@ export default function ShopProductForm({ product, onDone }: Props) {
   // The default agreement is loaded into the box once, then it is the
   // architect's to edit.
   const licensePrefilled = useRef(Boolean(product?.licenseText));
-  const [status, setStatus] = useState<ProductStatus>(product?.status ?? "DRAFT");
+  const [status, setStatus] = useState<ProductStatus>(
+    product?.status ?? "DRAFT",
+  );
   // Clothing is stocked by size and colour; other merchandise (books,
   // rulers, hats) is one count.
   const [stockKind, setStockKind] = useState<"CLOTHING" | "GENERAL">(() =>
-    product?.variants.some((v) => v.isActive && (v.size || v.color)) ? "CLOTHING" : "GENERAL",
+    product?.variants.some((v) => v.isActive && (v.size || v.color))
+      ? "CLOTHING"
+      : "GENERAL",
   );
   const [variants, setVariants] = useState<VariantRow[]>(() =>
     product?.variants.filter((v) => v.isActive).length
@@ -168,9 +178,14 @@ export default function ShopProductForm({ product, onDone }: Props) {
   const isPhysical = fulfillment === "PHYSICAL";
   const isPlan = itemType === "PLANS";
 
-  const { data: stockExpensesRes } = useGetStockExpensesQuery(undefined, { skip: !isPhysical });
-  const { data: planLicenseRes } = useGetPlanLicenseQuery(undefined, { skip: !isPlan });
-  const [savePlanLicense, { isLoading: savingLicense }] = useSavePlanLicenseMutation();
+  const { data: stockExpensesRes } = useGetStockExpensesQuery(undefined, {
+    skip: !isPhysical,
+  });
+  const { data: planLicenseRes } = useGetPlanLicenseQuery(undefined, {
+    skip: !isPlan,
+  });
+  const [savePlanLicense, { isLoading: savingLicense }] =
+    useSavePlanLicenseMutation();
   const planLicense = planLicenseRes?.data;
 
   // Plans open with the default agreement already in the box.
@@ -183,8 +198,13 @@ export default function ShopProductForm({ product, onDone }: Props) {
   const stockExpenses = stockExpensesRes?.data ?? [];
   const selectedExpense =
     stockExpenses.find((e) => e.id === shopExpenseId) ??
-    (product?.shopExpense?.id === shopExpenseId ? product.shopExpense : undefined);
-  const totalStock = variants.reduce((s, v) => s + (Number(v.inventory) || 0), 0);
+    (product?.shopExpense?.id === shopExpenseId
+      ? product.shopExpense
+      : undefined);
+  const totalStock = variants.reduce(
+    (s, v) => s + (Number(v.inventory) || 0),
+    0,
+  );
   const derivedCost =
     selectedExpense && totalStock > 0
       ? Math.round((selectedExpense.amount / totalStock) * 100) / 100
@@ -197,16 +217,26 @@ export default function ShopProductForm({ product, onDone }: Props) {
       : (product?.unitCost ?? derivedCost);
   const priceNum = Number(price);
   const profitability =
-    unitCost !== null && priceNum > 0 ? ((priceNum - unitCost) / priceNum) * 100 : null;
+    unitCost !== null && priceNum > 0
+      ? ((priceNum - unitCost) / priceNum) * 100
+      : null;
 
   const updateRow = (i: number, patch: Partial<VariantRow>) =>
-    setVariants((rows) => rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+    setVariants((rows) =>
+      rows.map((r, j) => (j === i ? { ...r, ...patch } : r)),
+    );
 
   const existingImages = product?.images ?? [];
   const imageCount = existingImages.length + newImages.length;
 
-  const previews = useMemo(() => newImages.map((f) => URL.createObjectURL(f)), [newImages]);
-  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
+  const previews = useMemo(
+    () => newImages.map((f) => URL.createObjectURL(f)),
+    [newImages],
+  );
+  useEffect(
+    () => () => previews.forEach((u) => URL.revokeObjectURL(u)),
+    [previews],
+  );
 
   const chooseType = (t: ShopItemType) => {
     setItemType(t);
@@ -225,8 +255,11 @@ export default function ShopProductForm({ product, onDone }: Props) {
 
   // ── Images ──────────────────────────────────────────────────────
   const addImages = async (files: File[]) => {
-    const images = files.filter((f) => /^image\/(jpeg|png|webp|gif)$/.test(f.type));
-    if (images.length < files.length) toast.error("Only JPEG, PNG, WebP or GIF images can be added.");
+    const images = files.filter((f) =>
+      /^image\/(jpeg|png|webp|gif)$/.test(f.type),
+    );
+    if (images.length < files.length)
+      toast.error("Only JPEG, PNG, WebP or GIF images can be added.");
     if (!images.length) return;
     if (imageCount + images.length > MAX_IMAGES) {
       toast.error(`A product can have at most ${MAX_IMAGES} images.`);
@@ -310,7 +343,12 @@ export default function ShopProductForm({ product, onDone }: Props) {
   };
 
   const deleteExistingFile = async (fileId: string) => {
-    if (!confirm("Remove this file? Customers who already bought it keep their access.")) return;
+    if (
+      !confirm(
+        "Remove this file? Customers who already bought it keep their access.",
+      )
+    )
+      return;
     try {
       await removeFile({ id: product!.id, fileId }).unwrap();
     } catch (e) {
@@ -323,16 +361,23 @@ export default function ShopProductForm({ product, onDone }: Props) {
     if (!title.trim()) return "Enter the item title.";
     if (!itemType) return "Choose the item type.";
     const p = Number(price);
-    if (!price || !Number.isFinite(p) || p < 0.5) return "Enter a price of at least $0.50.";
+    if (!price || !Number.isFinite(p) || p < 0.5)
+      return "Enter a price of at least $0.50.";
     if (!description.trim()) return "Enter a description.";
     if (isPhysical) {
       for (const v of variants) {
-        if (!/^\d+$/.test(v.inventory)) return "Inventory must be a whole number of 0 or more.";
-        if (v.sizeOther && !v.size.trim()) return "Type the size, or pick one from the list.";
-        if (v.colorOther && !v.color.trim()) return "Type the color, or pick one from the list.";
+        if (!/^\d+$/.test(v.inventory))
+          return "Inventory must be a whole number of 0 or more.";
+        if (v.sizeOther && !v.size.trim())
+          return "Type the size, or pick one from the list.";
+        if (v.colorOther && !v.color.trim())
+          return "Type the color, or pick one from the list.";
       }
-      const keys = variants.map((v) => `${v.size.trim().toLowerCase()}|${v.color.trim().toLowerCase()}`);
-      if (new Set(keys).size !== keys.length) return "Each size/colour combination can only be listed once.";
+      const keys = variants.map(
+        (v) => `${v.size.trim().toLowerCase()}|${v.color.trim().toLowerCase()}`,
+      );
+      if (new Set(keys).size !== keys.length)
+        return "Each size/colour combination can only be listed once.";
       if (publishing && !shopExpenseId)
         return "Select the Shop expense that bought this item's stock before publishing.";
       if (shopExpenseId && costDirty && totalStock === 0)
@@ -380,11 +425,18 @@ export default function ShopProductForm({ product, onDone }: Props) {
     try {
       const created = await createProduct(payload()).unwrap();
       createdId = created.data.id;
-      if (newImages.length) await uploadImages({ id: createdId, files: newImages }).unwrap();
+      if (newImages.length)
+        await uploadImages({ id: createdId, files: newImages }).unwrap();
       for (const f of newFiles) await uploadFile(createdId, f);
-      if (publish) await updateProduct({ id: createdId, data: { status: "ACTIVE" } }).unwrap();
+      if (publish)
+        await updateProduct({
+          id: createdId,
+          data: { status: "ACTIVE" },
+        }).unwrap();
 
-      toast.success(publish ? "Item is live in the Shop." : "Item saved as a draft.");
+      toast.success(
+        publish ? "Item is live in the Shop." : "Item saved as a draft.",
+      );
       setTitle("");
       setPrice("");
       setShopExpenseId("");
@@ -418,7 +470,10 @@ export default function ShopProductForm({ product, onDone }: Props) {
     if (problem) return toast.error(problem);
     setBusy("save");
     try {
-      await updateProduct({ id: product!.id, data: { ...payload(), status } }).unwrap();
+      await updateProduct({
+        id: product!.id,
+        data: { ...payload(), status },
+      }).unwrap();
       toast.success("Item updated.");
       onDone?.();
     } catch (e) {
@@ -438,7 +493,10 @@ export default function ShopProductForm({ product, onDone }: Props) {
           <label className={label}>
             Item Type <span className="text-red-500">*</span>
           </label>
-          <Select value={itemType} onValueChange={(v) => chooseType(v as ShopItemType)}>
+          <Select
+            value={itemType}
+            onValueChange={(v) => chooseType(v as ShopItemType)}
+          >
             <SelectTrigger className="border-gray-300 w-full">
               <SelectValue placeholder="Select item type" />
             </SelectTrigger>
@@ -456,7 +514,9 @@ export default function ShopProductForm({ product, onDone }: Props) {
             Price <span className="text-red-500">*</span>
           </label>
           <div className="flex items-center rounded-md border border-gray-300 bg-white focus-within:ring-2 focus-within:ring-blue-200">
-            <span className="pl-3 text-sm text-gray-500 whitespace-nowrap">USD $</span>
+            <span className="pl-3 text-sm text-gray-500 whitespace-nowrap">
+              USD $
+            </span>
             <input
               inputMode="decimal"
               placeholder="0.00"
@@ -489,8 +549,12 @@ export default function ShopProductForm({ product, onDone }: Props) {
                 title="Worked out from the Shop expense below"
                 className="flex items-center h-9 rounded-md border border-gray-300 bg-gray-50 px-3 text-sm"
               >
-                <span className="text-gray-500 whitespace-nowrap mr-1">USD $</span>
-                <span className="tabular-nums">{unitCost !== null ? unitCost.toFixed(2) : "—"}</span>
+                <span className="text-gray-500 whitespace-nowrap mr-1">
+                  USD $
+                </span>
+                <span className="tabular-nums">
+                  {unitCost !== null ? unitCost.toFixed(2) : "—"}
+                </span>
               </div>
             </div>
             <div>
@@ -511,7 +575,8 @@ export default function ShopProductForm({ product, onDone }: Props) {
           {selectedExpense && totalStock > 0 && costDirty
             ? ` (${usd2(selectedExpense.amount)} ÷ ${totalStock} = ${usd2(derivedCost ?? 0)})`
             : ""}
-          . Profitability = (price − unit cost) ÷ price. Neither is shown to customers.
+          . Profitability = (price − unit cost) ÷ price. Neither is shown to
+          customers.
         </p>
       )}
 
@@ -559,18 +624,26 @@ export default function ShopProductForm({ product, onDone }: Props) {
               {stockExpenses.map((e) => {
                 const others = e.products.filter((p) => p.id !== product?.id);
                 return (
-                  <SelectItem key={e.id} value={e.id} className="cursor-pointer">
-                    {e.description} · {usd2(e.amount)} · {new Date(e.date).toLocaleDateString()}
-                    {others.length ? ` · also stock for ${others.map((p) => p.title).join(", ")}` : ""}
+                  <SelectItem
+                    key={e.id}
+                    value={e.id}
+                    className="cursor-pointer"
+                  >
+                    {e.description} · {usd2(e.amount)} ·{" "}
+                    {new Date(e.date).toLocaleDateString()}
+                    {others.length
+                      ? ` · also stock for ${others.map((p) => p.title).join(", ")}`
+                      : ""}
                   </SelectItem>
                 );
               })}
             </SelectContent>
           </Select>
           <p className="text-[11px] text-gray-500 mt-1">
-            Required to publish. Record the purchase first as a Shop expense (Orders → Expenses,
-            or Financials → Accountant's Control → Update Overhead). It counts in Shop Cost in full
-            the day it is bought; here it works out the unit cost and profitability.
+            Required to publish. Record the purchase first as a Shop expense
+            (Orders → Expenses, or Financials → Accountant's Control → Update
+            Overhead). It counts in Shop Cost in full the day it is bought; here
+            it works out the unit cost and profitability.
           </p>
         </div>
       )}
@@ -594,7 +667,9 @@ export default function ShopProductForm({ product, onDone }: Props) {
                     color: "",
                     sizeOther: false,
                     colorOther: false,
-                    inventory: String(rows.reduce((s, r) => s + (Number(r.inventory) || 0), 0)),
+                    inventory: String(
+                      rows.reduce((s, r) => s + (Number(r.inventory) || 0), 0),
+                    ),
                   },
                 ]);
               }
@@ -605,16 +680,19 @@ export default function ShopProductForm({ product, onDone }: Props) {
             </SelectTrigger>
             <SelectContent className="bg-white">
               <SelectItem value="CLOTHING" className="cursor-pointer">
-                Clothing — by size and color
+                Clothing
               </SelectItem>
               <SelectItem value="GENERAL" className="cursor-pointer">
-                Merchandise — books, rulers, hats and the like
+                Merchandise
               </SelectItem>
             </SelectContent>
           </Select>
           {stockKind === "GENERAL" ? (
             <div className="space-y-2">
-              <label className="block text-[11px] font-medium text-gray-500" htmlFor="stock-quantity">
+              <label
+                className="block text-[11px] font-medium text-gray-500"
+                htmlFor="stock-quantity"
+              >
                 Quantity in stock
               </label>
               <Input
@@ -622,7 +700,9 @@ export default function ShopProductForm({ product, onDone }: Props) {
                 inputMode="numeric"
                 value={variants[0]?.inventory ?? "0"}
                 onChange={(e) => {
-                  updateRow(0, { inventory: e.target.value.replace(/\D/g, "") });
+                  updateRow(0, {
+                    inventory: e.target.value.replace(/\D/g, ""),
+                  });
                   setCostDirty(true);
                 }}
                 className="border-gray-300 h-9 w-40"
@@ -630,69 +710,79 @@ export default function ShopProductForm({ product, onDone }: Props) {
               <p className="text-[11px] text-gray-500">Shipping is free.</p>
             </div>
           ) : (
-          <div className="space-y-2">
-            <div className="grid grid-cols-[1fr_1fr_90px_28px] gap-2 text-[11px] font-medium text-gray-500 px-0.5">
-              <span>Size (optional)</span>
-              <span>Color (optional)</span>
-              <span>In stock</span>
-              <span />
-            </div>
-            {variants.map((v, i) => (
-              <div key={v.key} className="grid grid-cols-[1fr_1fr_90px_28px] gap-2 items-start">
-                <ChoiceCell
-                  options={SIZE_OPTIONS}
-                  value={v.size}
-                  other={v.sizeOther}
-                  noneLabel="None"
-                  otherPlaceholder="Type the size"
-                  onChange={(value, other) => updateRow(i, { size: value, sizeOther: other })}
-                />
-                <ChoiceCell
-                  options={COLOR_OPTIONS}
-                  value={v.color}
-                  other={v.colorOther}
-                  noneLabel="None"
-                  otherPlaceholder="Type the color"
-                  onChange={(value, other) => updateRow(i, { color: value, colorOther: other })}
-                />
-                <Input
-                  inputMode="numeric"
-                  value={v.inventory}
-                  onChange={(e) => {
-                    updateRow(i, { inventory: e.target.value.replace(/\D/g, "") });
-                    setCostDirty(true);
-                  }}
-                  className="border-gray-300 h-9"
-                />
-                <button
-                  type="button"
-                  disabled={variants.length === 1}
-                  onClick={() => {
-                    setVariants((rows) => rows.filter((_, j) => j !== i));
-                    setCostDirty(true);
-                  }}
-                  className="text-gray-400 hover:text-red-500 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-                  title="Remove"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+            <div className="space-y-2">
+              <div className="grid grid-cols-[1fr_1fr_90px_28px] gap-2 text-[11px] font-medium text-gray-500 px-0.5">
+                <span>Size (optional)</span>
+                <span>Color (optional)</span>
+                <span>In stock</span>
+                <span />
               </div>
-            ))}
-            <button
-              type="button"
-              onClick={() => setVariants((rows) => [...rows, newRow()])}
-              className="text-xs text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add size / color
-            </button>
-            <p className="text-xs font-medium text-gray-700">
-              Total in stock: <span className="tabular-nums">{totalStock}</span>
-            </p>
-            <p className="text-[11px] text-gray-500">
-              Add a row for each size and color you stock, e.g. 25 medium black and 25 large white.
-              Shipping is free.
-            </p>
-          </div>
+              {variants.map((v, i) => (
+                <div
+                  key={v.key}
+                  className="grid grid-cols-[1fr_1fr_90px_28px] gap-2 items-start"
+                >
+                  <ChoiceCell
+                    options={SIZE_OPTIONS}
+                    value={v.size}
+                    other={v.sizeOther}
+                    noneLabel="None"
+                    otherPlaceholder="Type the size"
+                    onChange={(value, other) =>
+                      updateRow(i, { size: value, sizeOther: other })
+                    }
+                  />
+                  <ChoiceCell
+                    options={COLOR_OPTIONS}
+                    value={v.color}
+                    other={v.colorOther}
+                    noneLabel="None"
+                    otherPlaceholder="Type the color"
+                    onChange={(value, other) =>
+                      updateRow(i, { color: value, colorOther: other })
+                    }
+                  />
+                  <Input
+                    inputMode="numeric"
+                    value={v.inventory}
+                    onChange={(e) => {
+                      updateRow(i, {
+                        inventory: e.target.value.replace(/\D/g, ""),
+                      });
+                      setCostDirty(true);
+                    }}
+                    className="border-gray-300 h-9"
+                  />
+                  <button
+                    type="button"
+                    disabled={variants.length === 1}
+                    onClick={() => {
+                      setVariants((rows) => rows.filter((_, j) => j !== i));
+                      setCostDirty(true);
+                    }}
+                    className="text-gray-400 hover:text-red-500 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                    title="Remove"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setVariants((rows) => [...rows, newRow()])}
+                className="text-xs text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add size / color
+              </button>
+              <p className="text-xs font-medium text-gray-700">
+                Total in stock:{" "}
+                <span className="tabular-nums">{totalStock}</span>
+              </p>
+              <p className="text-[11px] text-gray-500">
+                Add a row for each size and color you stock, e.g. 25 medium
+                black and 25 large white. Shipping is free.
+              </p>
+            </div>
           )}
         </div>
       )}
@@ -727,7 +817,9 @@ export default function ShopProductForm({ product, onDone }: Props) {
                 key={`${f.name}-${i}`}
                 name={f.name}
                 size={f.size}
-                onRemove={() => setNewFiles((prev) => prev.filter((_, j) => j !== i))}
+                onRemove={() =>
+                  setNewFiles((prev) => prev.filter((_, j) => j !== i))
+                }
               />
             ))}
             <Button
@@ -746,11 +838,13 @@ export default function ShopProductForm({ product, onDone }: Props) {
               Add file
             </Button>
             {fileProgress !== null && (
-              <p className="text-xs text-gray-500">Uploading file… {fileProgress}%</p>
+              <p className="text-xs text-gray-500">
+                Uploading file… {fileProgress}%
+              </p>
             )}
             <p className="text-[11px] text-gray-500">
-              Stored privately. Buyers get a download link after payment;
-              nobody else can open these files.
+              Stored privately. Buyers get a download link after payment; nobody
+              else can open these files.
             </p>
           </div>
         </div>
@@ -761,7 +855,8 @@ export default function ShopProductForm({ product, onDone }: Props) {
         <div className="rounded-lg border border-gray-200 bg-white/60 p-3 space-y-2">
           <label className="flex items-center gap-2 text-sm text-gray-700">
             <Checkbox checked disabled />
-            Buyer must accept the single-construction-use license before purchase
+            Buyer must accept the single-construction-use license before
+            purchase
             <span className="text-xs text-gray-500">(always, for plans)</span>
           </label>
           <Textarea
@@ -771,8 +866,9 @@ export default function ShopProductForm({ product, onDone }: Props) {
             className="border-gray-300 min-h-64 text-xs leading-5"
           />
           <p className="text-[11px] text-gray-500">
-            Edit it for this plan before publishing if you need to. To use your edited agreement
-            for every new plan from now on, save it as the default.
+            Edit it for this plan before publishing if you need to. To use your
+            edited agreement for every new plan from now on, save it as the
+            default.
           </p>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {planLicense?.isCustom && (
@@ -827,7 +923,9 @@ export default function ShopProductForm({ product, onDone }: Props) {
           <Cloud className="mx-auto h-8 w-8 text-gray-400 mb-2" />
         )}
         <p className="text-sm text-gray-600">Upload images</p>
-        <p className="text-xs text-gray-500 mt-1">Click or drag and drop images here</p>
+        <p className="text-xs text-gray-500 mt-1">
+          Click or drag and drop images here
+        </p>
       </div>
       <p
         className={`text-xs font-medium ${
@@ -857,7 +955,9 @@ export default function ShopProductForm({ product, onDone }: Props) {
               index={i}
               total={newImages.length}
               onMove={(dir) => moveQueued(i, dir)}
-              onRemove={() => setNewImages((prev) => prev.filter((_, j) => j !== i))}
+              onRemove={() =>
+                setNewImages((prev) => prev.filter((_, j) => j !== i))
+              }
             />
           ))}
         </div>
@@ -872,14 +972,23 @@ export default function ShopProductForm({ product, onDone }: Props) {
         <>
           <div>
             <label className={label}>Status</label>
-            <Select value={status} onValueChange={(v) => setStatus(v as ProductStatus)}>
+            <Select
+              value={status}
+              onValueChange={(v) => setStatus(v as ProductStatus)}
+            >
               <SelectTrigger className="border-gray-300 w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-white">
-                <SelectItem value="DRAFT" className="cursor-pointer">Draft</SelectItem>
-                <SelectItem value="ACTIVE" className="cursor-pointer">Active (on sale)</SelectItem>
-                <SelectItem value="INACTIVE" className="cursor-pointer">Inactive (hidden)</SelectItem>
+                <SelectItem value="DRAFT" className="cursor-pointer">
+                  Draft
+                </SelectItem>
+                <SelectItem value="ACTIVE" className="cursor-pointer">
+                  Active (on sale)
+                </SelectItem>
+                <SelectItem value="INACTIVE" className="cursor-pointer">
+                  Inactive (hidden)
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -1040,7 +1149,9 @@ function FileChip({
     <div className="flex items-center gap-2 bg-white rounded-md px-3 py-2 text-sm border border-gray-300">
       <FileText className="h-4 w-4 text-gray-500 shrink-0" />
       <span className="truncate flex-1">{name}</span>
-      <span className="text-xs text-gray-500 shrink-0">{formatBytes(size)}</span>
+      <span className="text-xs text-gray-500 shrink-0">
+        {formatBytes(size)}
+      </span>
       <button
         type="button"
         onClick={onRemove}
