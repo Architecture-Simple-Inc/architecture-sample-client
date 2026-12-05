@@ -65,13 +65,13 @@ export default function HeroFeatureItem({
       {/* Even gaps between every line, the link included. The words set the
           item's height; the photo and button fill it. */}
       <div className="flex min-w-0 flex-col gap-1">
-        <p className="text-sm md:text-base font-semibold leading-tight text-black truncate">
+        <p className="text-[12px] md:text-base font-semibold leading-tight text-black truncate">
           {label}
         </p>
-        <p className="text-[13px] md:text-[15px] leading-tight text-gray-900 truncate">
+        <p className="text-[12px] md:text-[15px] leading-tight text-gray-900 truncate">
           {title}
         </p>
-        {meta && <p className="text-[13px] leading-tight text-gray-900 truncate">{meta}</p>}
+        {meta && <p className="text-[12px] md:text-[13px] leading-tight text-gray-900 truncate">{meta}</p>}
         {children && <div className="flex items-center leading-tight">{children}</div>}
       </div>
     </div>
@@ -80,7 +80,13 @@ export default function HeroFeatureItem({
 
 /** The item's main button: under the photo, as wide as it. */
 export const heroItemButton =
-  "block w-full text-center text-[13px] leading-5 border border-black bg-white/80 px-2 py-px text-black hover:bg-black hover:text-white transition-colors cursor-pointer whitespace-nowrap";
+  "block w-full text-center text-[12px] md:text-[13px] leading-5 border border-black bg-white/80 px-2 py-px text-black hover:bg-black hover:text-white transition-colors cursor-pointer whitespace-nowrap";
 /** A text link beside the button. */
 export const heroItemLink =
-  "text-[13px] text-gray-800 underline underline-offset-2 hover:text-black cursor-pointer whitespace-nowrap";
+  "text-[12px] md:text-[13px] text-gray-800 underline underline-offset-2 hover:text-black cursor-pointer whitespace-nowrap";
+/** One button with two sides (e.g. "Start Your Project | View Details"). */
+export const heroItemSplitButton =
+  "inline-flex items-stretch border border-black bg-white/80 text-[12px] md:text-[13px] leading-5 text-black whitespace-nowrap";
+/** One side of the split button. */
+export const heroItemSplitHalf =
+  "px-2 py-px hover:bg-black hover:text-white transition-colors cursor-pointer";

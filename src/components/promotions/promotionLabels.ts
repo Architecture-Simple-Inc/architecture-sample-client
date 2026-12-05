@@ -2,7 +2,7 @@ import type { Promotion, PublicPromotion } from "@/types/promotion";
 import { formatInZone } from "@/utils/zonedTime";
 
 export const TYPE_LABEL = {
-  ARCHITECTURAL: "Architectural Special",
+  ARCHITECTURAL: "Special Promotion",
   SHOP: "Shop Promotion",
 } as const;
 

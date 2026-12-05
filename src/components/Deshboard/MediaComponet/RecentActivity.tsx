@@ -16,8 +16,6 @@ import MediaPreviewModal from "./MediaPreviewModal";
 import EditMediaModal from "./EditMediaModal";
 import StudioVideoList from "./catalog/StudioVideoList";
 import ShopProductList from "./catalog/ShopProductList";
-import ShopOrdersPanel from "./catalog/ShopOrdersPanel";
-import { useDashboardAccess } from "@/hooks/useDashboardAccess";
 
 const getStatusColor = (status: string) => {
   switch (status) {
@@ -36,17 +34,13 @@ const getStatusColor = (status: string) => {
  * Newsfeed and World Project were replaced by From the Studio and Shop, which
  * keep their own lists; only Portfolio still lists media content.
  */
-type FilterType = "STUDIO" | "SHOP" | "ORDERS" | "PORTFOLIO";
+type FilterType = "STUDIO" | "SHOP" | "PORTFOLIO";
 
 const FILTER_LABELS: Record<FilterType, string> = {
   STUDIO: "FROM THE STUDIO",
   SHOP: "SHOP",
-  ORDERS: "ORDERS",
   PORTFOLIO: "PORTFOLIO",
 };
-
-/** Orders carry customers' details and money: the roles the API lets see them. */
-const ORDER_ROLES = ["SUPER_ADMIN", "ADMIN", "MEDIA_MANAGER", "FINANCE"];
 
 const PAGE_SIZE = 10;
 
@@ -67,8 +61,6 @@ export default function RecentActivity() {
   );
 
   const canEdit = useCanEdit();
-  const { user } = useDashboardAccess();
-  const canSeeOrders = ORDER_ROLES.includes(user?.role ?? "");
   const [updateMedia] = useUpdateMediaMutation();
   const [deleteMedia] = useDeleteMediaMutation();
 
@@ -116,9 +108,8 @@ export default function RecentActivity() {
       <CardHeader className="border-b border-gray-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
         <CardTitle className="text-sm text-gray-800">Media Control</CardTitle>
         <div className="flex gap-1 flex-wrap">
-          {(Object.keys(FILTER_LABELS) as FilterType[])
-            .filter((f) => f !== "ORDERS" || canSeeOrders)
-            .map((f) => (
+          {/* Orders live in Financials → Shop → Orders. */}
+          {(Object.keys(FILTER_LABELS) as FilterType[]).map((f) => (
             <Button
               key={f}
               variant={filter === f ? "default" : "outline"}
@@ -138,8 +129,6 @@ export default function RecentActivity() {
         <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
           {filter === "STUDIO" ? (
             <StudioVideoList />
-          ) : filter === "ORDERS" ? (
-            <ShopOrdersPanel />
           ) : filter === "SHOP" ? (
             <ShopProductList />
           ) : isLoading ? (

@@ -217,7 +217,7 @@ export default function HomeMediaManager() {
           {canSeePromotions && (
             <Link
               to="/dashboard/media/promotions"
-              title="Architectural specials and Shop offers"
+              title="Special promotions and Shop offers"
               className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium whitespace-nowrap rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
             >
               <Megaphone size={14} />

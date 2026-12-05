@@ -33,16 +33,16 @@ export default function Media() {
             </div>
           )}
 
-          {/* Media Control, then what the home page shows */}
+          {/* What the home page shows, then Media Control */}
           <div className="w-full pb-6 flex flex-col gap-6">
-            <RecentActivity />
             <HomeMediaManager />
+            <RecentActivity />
           </div>
 
-          {/* Media Archive, then the YouTube channel and Google reviews */}
+          {/* The YouTube channel and Google reviews, then the Media Archive */}
           <div className="w-full flex flex-col gap-6">
-            <MediaArchive />
             <ChannelAndReviewsCard showReviews={canManageReviews} />
+            <MediaArchive />
           </div>
         </div>
       </div>

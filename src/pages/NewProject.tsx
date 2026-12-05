@@ -28,11 +28,16 @@ function NewProject() {
   const [searchParams, setSearchParams] = useSearchParams();
   const promoCode = searchParams.get("promo")?.trim().toUpperCase() || "";
   const {
-    data: promoOffer,
-    isError: promoNotFound,
+    currentData: lookedUpOffer,
+    isError: lookupFailed,
     isFetching: promoChecking,
     refetch: refetchPromoOffer,
   } = useGetOfferDetailsQuery(promoCode, { skip: !promoCode });
+  // With the code removed the lookup is skipped, but the hook would still hand
+  // back the last offer it loaded; nothing applies until a code is entered
+  // again (typed in, or the homepage card's button).
+  const promoOffer = promoCode ? lookedUpOffer : undefined;
+  const promoNotFound = !!promoCode && lookupFailed;
   const applyPromoCode = (code: string) => {
     const next = new URLSearchParams(searchParams);
     const clean = code.trim().toUpperCase();
@@ -219,7 +224,7 @@ function NewProject() {
         <div className="sticky top-16 dot-grid-surface z-20 border-b border-gray-50">
           <div className="max-w-4xl mx-auto px-4">
             <div ref={tabStripRef} className="overflow-x-auto scrollbar-hide">
-              <div className="flex space-x-2 md:space-x-4 py-4">
+              <div className="flex space-x-2 md:space-x-4 pt-4 pb-2">
                 {sections.map((section, index) => (
                   <button
                     key={index}
@@ -255,9 +260,9 @@ function NewProject() {
                 isAnonymous={submittedAnonymously}
               />
             ) : (
-              <div className="relative">
+              <div className="relative pt-3">
                 {promoCode && (
-                  <div className="pt-6">
+                  <div className="mb-1">
                     <NewProjectPromotionBanner
                       code={promoCode}
                       offer={promoOffer}
