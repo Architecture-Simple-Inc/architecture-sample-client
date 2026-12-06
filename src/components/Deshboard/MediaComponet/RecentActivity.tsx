@@ -105,7 +105,7 @@ export default function RecentActivity() {
 
   return (
     <Card className="bg-white shadow-lg border-gray-200">
-      <CardHeader className="border-b border-gray-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+      <CardHeader className="border-b border-gray-200 [.border-b]:pb-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
         <CardTitle className="text-sm text-gray-800">Media Control</CardTitle>
         <div className="flex gap-1 flex-wrap">
           {/* Orders live in Financials → Shop → Orders. */}
@@ -125,7 +125,7 @@ export default function RecentActivity() {
           ))}
         </div>
       </CardHeader>
-      <CardContent className="pt-6">
+      <CardContent className="pt-3">
         <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
           {filter === "STUDIO" ? (
             <StudioVideoList />

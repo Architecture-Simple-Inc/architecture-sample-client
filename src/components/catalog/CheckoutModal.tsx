@@ -114,7 +114,7 @@ function Totals({ checkout }: { checkout: CheckoutResult }) {
         {checkout.discount > 0 &&
           row(`Discount (${checkout.discountCode})`, `−${formatUsd(checkout.discount)}`)}
         {checkout.promotionDiscount > 0 && (
-          <div className="text-violet-700 normal-case">
+          <div className="text-gray-600 normal-case">
             Includes {formatUsd(checkout.promotionDiscount)} promotional savings.
           </div>
         )}

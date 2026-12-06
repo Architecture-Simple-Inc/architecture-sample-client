@@ -46,7 +46,7 @@ const SIDES: CropSide[] = [
     label: "Mobile",
     hint: "Phones held upright",
     frameAspect: TALL_FRAME_ASPECT,
-    recommendedWidth: 900,
+    recommendedWidth: 1080,
   },
 ];
 

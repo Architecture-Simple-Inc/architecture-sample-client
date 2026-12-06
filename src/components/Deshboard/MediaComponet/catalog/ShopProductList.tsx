@@ -118,7 +118,7 @@ export default function ShopProductList() {
   return (
     <>
       {toolbar}
-      <div className="space-y-3 mt-3">
+      <div className="space-y-3 mt-2">
         {products.map((p) => (
           <div
             key={p.id}

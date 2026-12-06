@@ -23,8 +23,10 @@ import {
 import { toast } from "sonner";
 import {
   useGetAllMediaAdminQuery,
+  useGetHomeImagesQuery,
   useUpdateMediaMutation,
 } from "@/redux/features/Media/mediaApi";
+import HomeImagesReview from "./HomeImagesReview";
 import EditMediaModal from "./EditMediaModal";
 import StudioFramePicker, { type FrameChoice } from "./StudioFramePicker";
 import { useCanEdit, useDashboardAccess } from "@/hooks/useDashboardAccess";
@@ -58,8 +60,14 @@ export default function HomeMediaManager() {
   );
   const [updateMedia, { isLoading: isSavingFeatured }] = useUpdateMediaMutation();
 
-  // Fetch featured items (isFeatured=true across all types)
-  const { data: allMediaResponse, isLoading: isFetchingAll } = useGetAllMediaAdminQuery({});
+  // The featured items themselves, asked for by the server. Fetching every
+  // item and picking the featured ones out here only ever saw the first page
+  // (20 items), so a project featured further down showed as "nothing
+  // featured" while the home page and the Add dialog both showed it.
+  const { data: allMediaResponse, isLoading: isFetchingAll } = useGetAllMediaAdminQuery({
+    featured: "true",
+    limit: 100,
+  });
 
   const [isEditMode, setIsEditMode] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -74,12 +82,28 @@ export default function HomeMediaManager() {
   const [selectedVideo, setSelectedVideo] = useState<StudioVideo | null>(null);
   const [frame, setFrame] = useState<FrameChoice>({});
 
+  /**
+   * The project whose homepage images are open in the dialog: "feature" on
+   * the way to featuring it (the button stays off until both images pass),
+   * "check" for one already on the home page.
+   */
+  const [review, setReview] = useState<{
+    id: string;
+    title: string;
+    mode: "feature" | "check";
+  } | null>(null);
+  const { data: reviewReport } = useGetHomeImagesQuery(review?.id ?? "", {
+    skip: !review,
+  });
+
   /** The featured item awaiting removal confirmation, kept so it can be named. */
   const [removeTarget, setRemoveTarget] = useState<any | null>(null);
 
   // Fetch media by type for the dialog dropdown
   const { data: filteredMediaResponse, isLoading: isFetchingFiltered } = useGetAllMediaAdminQuery(
-    { type: "PORTFOLIO" },
+    // Every project (the server allows 100 a page): searching happens here,
+    // so anything past the first page could never be found.
+    { type: "PORTFOLIO", limit: 100 },
     { skip: !isDialogOpen || selectedMediaType !== "PORTFOLIO" }
   );
 
@@ -95,6 +119,7 @@ export default function HomeMediaManager() {
     .filter((v) => v.title.toLowerCase().includes(searchQuery.toLowerCase()));
 
   const openDialog = (type: MediaFilterType = "STUDIO", video: StudioVideo | null = null) => {
+    setReview(null);
     setSelectedMediaType(type);
     setSelectedProjectId(null);
     setSearchQuery("");
@@ -133,9 +158,13 @@ export default function HomeMediaManager() {
 
   // Only PUBLISHED items can be added to the home hero — each card links through
   // to a public detail page ("Read more"), which drafts / unpublished content
-  // don't have. Then narrow by the search query.
-  const filteredDialogList = dialogMediaList
-    .filter((item: any) => item.status === "PUBLISHED")
+  // don't have. Drafts are still listed (greyed, not selectable) so a project
+  // that was just added doesn't seem to be missing. Published ones first.
+  const filteredDialogList = [...dialogMediaList]
+    .sort(
+      (a: any, b: any) =>
+        Number(b.status === "PUBLISHED") - Number(a.status === "PUBLISHED"),
+    )
     .filter(
       (item: any) =>
         item.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -155,6 +184,7 @@ export default function HomeMediaManager() {
         toast.success("Project added to home page!");
       }
       setIsDialogOpen(false);
+      setReview(null);
       setSelectedProjectId(null);
       setSearchQuery("");
     } catch (error: any) {
@@ -357,7 +387,34 @@ export default function HomeMediaManager() {
                     <p className="text-[10px] text-gray-500 truncate">
                       {item.location || "N/A"} • {item.projectYear || "N/A"}
                     </p>
+                    {item.homeImages && !item.homeImages.eligible && (
+                      <p className="text-[10px] text-red-600">
+                        Its images don't meet the homepage requirements.{" "}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReview({ id: item.id, title: item.title, mode: "check" });
+                            setIsDialogOpen(true);
+                          }}
+                          className="underline cursor-pointer"
+                        >
+                          Review
+                        </button>
+                      </p>
+                    )}
                   </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    title="Homepage images (desktop and mobile)"
+                    className="h-7 w-7 p-0 text-gray-600 hover:bg-blue-100 cursor-pointer"
+                    onClick={() => {
+                      setReview({ id: item.id, title: item.title, mode: "check" });
+                      setIsDialogOpen(true);
+                    }}
+                  >
+                    <ImageIcon size={14} />
+                  </Button>
                   {isEditMode && (
                     <div className="flex gap-1">
                       <Button
@@ -393,11 +450,29 @@ export default function HomeMediaManager() {
         <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col bg-white p-0">
           <DialogHeader className="p-6 border-b">
             <DialogTitle className="text-lg font-bold text-gray-800">
-              Select Media for Home Page
+              {review ? `Homepage images: ${review.title}` : "Select Media for Home Page"}
             </DialogTitle>
           </DialogHeader>
 
           <div className="p-6 space-y-4 flex-1 overflow-hidden flex flex-col">
+            {review ? (
+              <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+                {review.mode === "feature" && (
+                  <button
+                    type="button"
+                    onClick={() => setReview(null)}
+                    className="inline-flex items-center gap-1.5 text-xs text-gray-600 hover:text-gray-900 cursor-pointer"
+                  >
+                    <ArrowLeft size={14} /> Choose another project
+                  </button>
+                )}
+                <p className="text-xs text-gray-500">
+                  How the home page shows this project on a desktop and on a phone.
+                </p>
+                <HomeImagesReview mediaId={review.id} canEdit={canEdit} />
+              </div>
+            ) : (
+            <>
             {/* Media Type Dropdown */}
             <div className="flex gap-3 items-end">
               <div className="flex-1">
@@ -518,16 +593,26 @@ export default function HomeMediaManager() {
                 </div>
               ) : filteredDialogList.length === 0 ? (
                 <p className="text-center text-sm text-gray-400 py-8">
-                  No published {getTypeLabel(selectedMediaType)} projects found
+                  No {getTypeLabel(selectedMediaType)} projects found
                 </p>
               ) : (
                 filteredDialogList.map((item: any) => (
                   <div
                     key={item.id}
-                    onClick={() => setSelectedProjectId(item.id)}
-                    className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all border ${selectedProjectId === item.id
-                        ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500"
-                        : "border-transparent hover:bg-gray-50"
+                    onClick={() =>
+                      item.status === "PUBLISHED" && setSelectedProjectId(item.id)
+                    }
+                    title={
+                      item.status === "PUBLISHED"
+                        ? undefined
+                        : "Publish this project first (Media Control → Portfolio)"
+                    }
+                    className={`flex items-center gap-3 p-3 rounded-lg transition-all border ${
+                      item.status !== "PUBLISHED"
+                        ? "border-transparent opacity-50 cursor-not-allowed"
+                        : selectedProjectId === item.id
+                          ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500 cursor-pointer"
+                          : "border-transparent hover:bg-gray-50 cursor-pointer"
                       } ${item.isFeatured ? "opacity-50" : ""}`}
                   >
                     <div className="w-14 h-10 rounded bg-gray-200 overflow-hidden flex-shrink-0">
@@ -543,6 +628,11 @@ export default function HomeMediaManager() {
                         {item.isFeatured && (
                           <span className="text-[8px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded flex-shrink-0">
                             Already Featured
+                          </span>
+                        )}
+                        {item.status !== "PUBLISHED" && (
+                          <span className="text-[8px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded flex-shrink-0">
+                            Not published: publish it first
                           </span>
                         )}
                       </div>
@@ -565,6 +655,9 @@ export default function HomeMediaManager() {
             </>
             )}
 
+            </>
+            )}
+
             {/* Action button */}
             <div className="flex justify-end gap-3 pt-2 ">
               <Button
@@ -572,9 +665,24 @@ export default function HomeMediaManager() {
                 onClick={() => setIsDialogOpen(false)}
                 className="cursor-pointer"
               >
-                Cancel
+                {review?.mode === "check" ? "Done" : "Cancel"}
               </Button>
-              {selectedMediaType === "STUDIO" ? (
+              {review ? (
+                review.mode === "feature" && (
+                  <Button
+                    onClick={() => handleSetFeatured(review.id)}
+                    disabled={!reviewReport?.eligible || isSavingFeatured}
+                    title={
+                      reviewReport && !reviewReport.eligible
+                        ? "Both images have to meet the homepage requirements first"
+                        : undefined
+                    }
+                    className="bg-blue-600 hover:bg-blue-700 text-white cursor-pointer disabled:opacity-50"
+                  >
+                    {isSavingFeatured ? "Saving…" : "Feature on home page"}
+                  </Button>
+                )
+              ) : selectedMediaType === "STUDIO" ? (
                 <Button
                   onClick={handleFeatureVideo}
                   disabled={!frameChosen || isFeaturingVideo}
@@ -584,11 +692,18 @@ export default function HomeMediaManager() {
                 </Button>
               ) : (
                 <Button
-                  onClick={() => selectedProjectId && handleSetFeatured(selectedProjectId)}
+                  onClick={() => {
+                    const chosen = filteredDialogList.find(
+                      (item: any) => item.id === selectedProjectId,
+                    );
+                    if (chosen) {
+                      setReview({ id: chosen.id, title: chosen.title, mode: "feature" });
+                    }
+                  }}
                   disabled={!selectedProjectId}
                   className="bg-blue-600 hover:bg-blue-700 text-white cursor-pointer disabled:opacity-50"
                 >
-                  Update
+                  Next: check images
                 </Button>
               )}
             </div>
