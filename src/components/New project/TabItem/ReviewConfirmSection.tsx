@@ -471,7 +471,7 @@ export default function ReviewConfirmSection({
           {/* Filled in when the visitor came from a promotion card; can be
               typed (or changed) here as well. */}
           <div className="mb-6">
-            <Label htmlFor="promoCode" className="text-xs">
+            <Label htmlFor="promoCode" className="text-base font-medium">
               Promo Code
             </Label>
             <div className="mt-2 flex gap-2">
@@ -515,18 +515,18 @@ export default function ReviewConfirmSection({
               )}
             </div>
             {activePromotion && promoInput === promoCode && (
-              <p className="mt-1.5 text-sm text-red-600 italic">
+              <p className="mt-2 text-base text-red-600 italic">
                 *Promotion Applied* — {activePromotion.title}
               </p>
             )}
             {promoProblem && promoInput === promoCode && (
-              <p className="mt-1.5 text-sm text-gray-600">{promoProblem}</p>
+              <p className="mt-2 text-base text-gray-600">{promoProblem}</p>
             )}
           </div>
 
           <div className="space-y-6">
             <div>
-              <Label htmlFor="paymentMethod" className="text-xs">
+              <Label htmlFor="paymentMethod" className="text-base font-medium">
                 Payment Method
               </Label>
               <Select

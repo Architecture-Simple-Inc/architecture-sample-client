@@ -493,7 +493,7 @@ export default function Cart() {
                       </span>
                     </div>
                     {priced?.promotion && (
-                      <div className="text-violet-700 normal-case">
+                      <div className="text-gray-600 normal-case">
                         {priced.promotion.title} · {priced.promotion.summary}
                       </div>
                     )}
@@ -583,7 +583,7 @@ export default function Cart() {
               />
             )}
             {quote && quote.promotionDiscount > 0 && (
-              <div className="text-violet-700 normal-case">
+              <div className="text-gray-600 normal-case">
                 You save {formatUsd(quote.promotionDiscount)} with promotional
                 pricing (included above).
               </div>

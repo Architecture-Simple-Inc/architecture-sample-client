@@ -1,4 +1,6 @@
 import { baseApi } from "@/redux/api/baseApi";
+import type { HomeDevice, HomeImagesReport } from "@/types/homeImages";
+import type { UploadSignature } from "@/types/catalog";
 
 export const mediaApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -41,6 +43,10 @@ export const mediaApi = baseApi.injectEndpoints({
         method: "POST",
         body: data,
       }),
+      // A new project belongs in every list already loaded (the dashboard's
+      // lists, the Home Page dialog's), which otherwise kept showing the
+      // projects from before it was added.
+      invalidatesTags: [{ type: "Media" as const, id: "LIST" }],
     }),
 
     //   UPLOAD assets (multipart/form-data)
@@ -50,7 +56,11 @@ export const mediaApi = baseApi.injectEndpoints({
         method: "POST",
         body: formData,
       }),
-      invalidatesTags: (_result, _error, { id }) => [{ type: "Media" as const, id }],
+      // LIST too: the lists show each project's photos.
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: "Media" as const, id },
+        { type: "Media" as const, id: "LIST" },
+      ],
     }),
 
     //   UPDATE one asset's presentation (crop, alt text) without re-uploading
@@ -128,6 +138,39 @@ export const mediaApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { id }) => [{ type: "Media" as const, id }, { type: "Media" as const, id: "LIST" }],
     }),
 
+    // Homepage images: the desktop and mobile image a featured project shows,
+    // checked against the homepage requirements.
+    getHomeImages: builder.query<HomeImagesReport, string>({
+      query: (id) => ({ url: `/media/${id}/home-images`, method: "GET" }),
+      transformResponse: (res: { data: HomeImagesReport }) => res.data,
+      // Tagged with the project itself, so editing its photos or crops
+      // re-runs the checks.
+      providesTags: (_result, _error, id) => [{ type: "Media" as const, id }],
+    }),
+    setHomeImage: builder.mutation<
+      HomeImagesReport,
+      {
+        id: string;
+        device: HomeDevice;
+        body: { assetId: string } | { publicId: string } | { reset: true };
+      }
+    >({
+      query: ({ id, device, body }) => ({
+        url: `/media/${id}/home-images/${device}`,
+        method: "PATCH",
+        body,
+      }),
+      transformResponse: (res: { data: HomeImagesReport }) => res.data,
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: "Media" as const, id },
+        { type: "Media" as const, id: "LIST" },
+      ],
+    }),
+    signHomeImageUpload: builder.mutation<UploadSignature, void>({
+      query: () => ({ url: "/media/home-images/sign", method: "POST" }),
+      transformResponse: (res: { data: UploadSignature }) => res.data,
+    }),
+
     //   DELETE media
     deleteMedia: builder.mutation<any, string>({
       query: (id) => ({
@@ -180,4 +223,7 @@ export const {
   useToggleLikeMutation,
   useCreateCommentMutation,
   useGetMediaCommentsQuery,
+  useGetHomeImagesQuery,
+  useSetHomeImageMutation,
+  useSignHomeImageUploadMutation,
 } = mediaApi;

@@ -45,14 +45,21 @@ export default function HeroFeatureItem({
       {/* Nothing to show here (no photo, button moved beside the link): no
           column, so the words start at the edge rather than after a gap. */}
       {(image || action) && (
-      <div className="flex shrink-0 flex-col gap-1 min-w-12 md:min-w-[72px]">
+      // Photo and button are one piece: no gap between them, the photo's top
+      // corners and the button's bottom corners rounded. A button with no
+      // photo above it keeps all four corners rounded.
+      <div
+        className={`flex shrink-0 flex-col min-w-12 md:min-w-[72px] ${
+          image && action ? "[&>:last-child]:rounded-t-none" : ""
+        }`}
+      >
         {image && (
           // As tall as the words leave room for: the photo is cropped so the
           // button's bottom lines up with the link's bottom beside it.
           // With only a label and title beside it (the Studio Feature), the
           // photo keeps its full size instead.
           <div
-            className={`relative flex-1 w-full ${
+            className={`relative flex-1 w-full overflow-hidden rounded-t-md ${
               meta || children ? "min-h-8" : "min-h-12 md:min-h-[72px]"
             }`}
           >
@@ -80,13 +87,13 @@ export default function HeroFeatureItem({
 
 /** The item's main button: under the photo, as wide as it. */
 export const heroItemButton =
-  "block w-full text-center text-[12px] md:text-[13px] leading-5 border border-black bg-white/80 px-2 py-px text-black hover:bg-black hover:text-white transition-colors cursor-pointer whitespace-nowrap";
+  "block w-full rounded-md text-center text-[12px] md:text-[13px] leading-5 border border-black bg-white/80 px-2 py-px text-black hover:bg-black hover:text-white transition-colors cursor-pointer whitespace-nowrap";
 /** A text link beside the button. */
 export const heroItemLink =
   "text-[12px] md:text-[13px] text-gray-800 underline underline-offset-2 hover:text-black cursor-pointer whitespace-nowrap";
 /** One button with two sides (e.g. "Start Your Project | View Details"). */
 export const heroItemSplitButton =
-  "inline-flex items-stretch border border-black bg-white/80 text-[12px] md:text-[13px] leading-5 text-black whitespace-nowrap";
+  "inline-flex items-stretch overflow-hidden rounded-md border border-black bg-white/80 text-[12px] md:text-[13px] leading-5 text-black whitespace-nowrap";
 /** One side of the split button. */
 export const heroItemSplitHalf =
   "px-2 py-px hover:bg-black hover:text-white transition-colors cursor-pointer";

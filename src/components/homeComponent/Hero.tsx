@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useSyncExternalStore } from "react";
 import HeroFeatureItem, { HERO_BAND, heroItemButton } from "./HeroFeatureItem";
 // import HeroSocialMedia from "./HeroSocialMedia";
 // import { HashLoader } from "react-spinners";
@@ -14,6 +14,29 @@ import FullscreenVideoPlayer, {
   type FullscreenVideoPlayerHandle,
 } from "@/components/catalog/FullscreenVideoPlayer";
 import { videoThumbnail } from "@/lib/videoEmbed";
+import type { HomeImage, HomeImagesSummary } from "@/types/homeImages";
+
+/** `md` and up: the desktop homepage image; below it, the mobile one. */
+const WIDE_QUERY = "(min-width: 768px)";
+const subscribeWide = (onChange: () => void) => {
+  const mql = window.matchMedia(WIDE_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+};
+const useIsWide = () =>
+  useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia(WIDE_QUERY).matches,
+    () => true,
+  );
+
+/** A homepage image as ProjectPhoto takes it: its crop applies whatever the frame. */
+const fromHomeImage = (image: HomeImage): ProjectImage => ({
+  url: image.url,
+  width: image.width,
+  height: image.height,
+  crop: image.crop ? { wide: image.crop, tall: image.crop } : null,
+});
 
 /**
  * The hero takes exactly the height the layout has left below the navbar —
@@ -69,7 +92,12 @@ const detailPathFor = (media: any): string | null => {
 function Hero() {
   const navigate = useNavigate();
 
-  const { data, isLoading: mediaLoading } = useGetAllMediaQuery({});
+  // Only featured items, asked for by the server: picking them out of an
+  // unfiltered (paged) list misses any beyond the first page.
+  const { data, isLoading: mediaLoading } = useGetAllMediaQuery({
+    featured: "true",
+    limit: 50,
+  });
   // A From the Studio video put on the home page takes the hero: its chosen
   // frame fills it, and the whole picture leads to the video.
   const { data: studioRes, isLoading: studioLoading } =
@@ -90,10 +118,26 @@ function Hero() {
         })[0] || null
     : null;
 
+  // A featured project shows its homepage images — the desktop one on wide
+  // screens, the mobile one on phones — which are the ones checked against
+  // the homepage image requirements before it could be featured. Not a
+  // carousel of every photo: the others were never checked. (With no
+  // homepage images chosen, these are the cover photo and its crops; only a
+  // project with no photos at all falls through to its assets.)
+  const isWide = useIsWide();
+  const homeImages: HomeImagesSummary | null = latestMedia?.homeImages ?? null;
+  const homeImage = homeImages
+    ? (isWide ? homeImages.desktop.image : homeImages.mobile.image) ??
+      homeImages.desktop.image ??
+      homeImages.mobile.image
+    : null;
+
   // Carousel state for multi-image projects
   const images: ProjectImage[] = studio?.homeFrameUrl
     ? [{ url: studio.homeFrameUrl }]
-    : toProjectImages(latestMedia?.assets);
+    : homeImage
+      ? [fromHomeImage(homeImage)]
+      : toProjectImages(latestMedia?.assets);
   const hasMultipleImages = images.length > 1;
   const [currentSlide, setCurrentSlide] = useState(0);
 
@@ -272,9 +316,14 @@ function Hero() {
           - Either way, a project or portfolio on the picture has its title
             and "Read more" in the top-right.
           The band is click-through, so the picture under it still opens;
-          only its items take clicks. */}
+          only its items take clicks.
+
+          Pinned under the navbar (h-16) rather than riding on the photo: on a
+          phone the page scrolls a little (see HERO_MOBILE_OVERSHOOT), and a
+          band inside the photo slid up under the navbar with it. Now the
+          navbar and the band stay put and only the picture moves. */}
       <div
-        className={`absolute inset-x-0 top-0 z-20 pointer-events-none ${
+        className={`fixed inset-x-0 top-16 z-20 pointer-events-none ${
           hasFeature ? `${HERO_BAND} pb-8 md:pb-10` : ""
         }`}
       >

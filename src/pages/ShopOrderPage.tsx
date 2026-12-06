@@ -127,7 +127,7 @@ export default function ShopOrderPage() {
             <Row label={`Discount (${order.discountCode})`} value={`−${formatUsd(order.discount)}`} />
           )}
           {order.promotionDiscount > 0 && (
-            <div className="text-violet-700 normal-case">
+            <div className="text-gray-600 normal-case">
               You saved {formatUsd(order.promotionDiscount)} with promotional pricing.
             </div>
           )}
@@ -250,7 +250,7 @@ function OrderItemRow({
               {[options, `Qty ${item.quantity}`].filter(Boolean).join(" · ")}
             </p>
             {item.promotion && (
-              <p className="text-xs text-violet-700">
+              <p className="text-xs text-gray-600">
                 Promotional price
                 {item.promotion.regularUnitPrice !== null &&
                   ` · regular ${formatUsd(item.promotion.regularUnitPrice)} each`}
