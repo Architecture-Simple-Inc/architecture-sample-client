@@ -84,6 +84,8 @@ interface FormState {
   startsAt: string;
   endsAt: string;
   termsText: string;
+  /** Shown on the View Details card, above the terms. */
+  detailsText: string;
   productId: string;
 }
 
@@ -103,6 +105,7 @@ const fromPromotion = (p: Promotion, tz: string): FormState => ({
   startsAt: isoToZonedInput(p.startsAt, tz),
   endsAt: isoToZonedInput(p.endsAt, tz),
   termsText: p.termsText,
+  detailsText: p.detailsText ?? "",
   productId: p.product?.id ?? "",
 });
 
@@ -112,20 +115,27 @@ const usd = (n: number) =>
     maximumFractionDigits: 2,
   })}`;
 
-/** The offer worded from the pricing, as the server words it. */
-function autoSummary(
+/**
+ * The offer in a few words, as the server words it. The price is always in
+ * it; `subject` ("Design Services") names what it applies to:
+ * "Design Services for $5,000", "15% off Design Services".
+ */
+function offerSummary(
   type: PromotionType,
   pricingType: PromotionPricingType,
   value: number,
+  subject: string,
 ): string {
-  const subject = type === "ARCHITECTURAL" ? " architectural services" : "";
-  return pricingType === "FIXED_PRICE"
-      ? type === "ARCHITECTURAL"
-        ? `Architectural Services for ${usd(value)}`
-        : `Now ${usd(value)}`
-      : pricingType === "PERCENT_OFF"
-        ? `${value}% off${subject}`
-        : `${usd(value)} off${subject}`;
+  const own = subject.trim();
+  const fallback = type === "ARCHITECTURAL" ? "architectural services" : "";
+  if (pricingType === "FIXED_PRICE") {
+    if (own) return `${own} for ${usd(value)}`;
+    return type === "ARCHITECTURAL"
+      ? `Architectural Services for ${usd(value)}`
+      : `Now ${usd(value)}`;
+  }
+  const amount = pricingType === "PERCENT_OFF" ? `${value}%` : usd(value);
+  return `${amount} off ${own || fallback}`.trim();
 }
 
 /** Mirrors the server's pricing, so the preview matches what will publish. */
@@ -136,7 +146,7 @@ function computeOffer(
   regular: number | null,
   custom: string,
 ): PromotionOffer {
-  const summary = custom.trim() || autoSummary(type, pricingType, value);
+  const summary = offerSummary(type, pricingType, value, custom);
 
   let promotionalPrice: number | null = null;
   if (regular !== null) {
@@ -245,6 +255,7 @@ export default function PromotionEditor() {
         startsAt: "",
         endsAt: "",
         termsText: defaults.terms.ARCHITECTURAL,
+        detailsText: "",
         productId: "",
       });
     }
@@ -281,6 +292,7 @@ export default function PromotionEditor() {
     if (differs("startsAt")) out.startsAt = toIso(form.startsAt);
     if (differs("endsAt")) out.endsAt = toIso(form.endsAt);
     if (differs("termsText")) out.termsText = form.termsText;
+    if (differs("detailsText")) out.detailsText = form.detailsText;
     if (differs("productId") && form.type === "SHOP")
       out.productId = form.productId || null;
     return out;
@@ -799,19 +811,30 @@ export default function PromotionEditor() {
                 <label className={label} htmlFor="promo-summary">
                   Offer text
                 </label>
-                <input
-                  id="promo-summary"
-                  type="text"
-                  maxLength={80}
-                  className={field}
-                  value={form.summaryText}
-                  placeholder={autoSummary(
-                    form.type,
-                    form.pricingType,
-                    Number(form.pricingValue) || 0,
+                <div className="flex items-center gap-2">
+                  {form.pricingType !== "FIXED_PRICE" && (
+                    <span className="text-sm text-gray-700 whitespace-nowrap">
+                      {form.pricingType === "PERCENT_OFF"
+                        ? `${Number(form.pricingValue) || 0}%`
+                        : usd(Number(form.pricingValue) || 0)}{" "}
+                      off
+                    </span>
                   )}
-                  onChange={(e) => set("summaryText", e.target.value)}
-                />
+                  <input
+                    id="promo-summary"
+                    type="text"
+                    maxLength={60}
+                    className={field}
+                    value={form.summaryText}
+                    placeholder={isShop ? "e.g. Design Plans" : "Architectural Services"}
+                    onChange={(e) => set("summaryText", e.target.value)}
+                  />
+                  {form.pricingType === "FIXED_PRICE" && (
+                    <span className="text-sm text-gray-700 whitespace-nowrap">
+                      for {usd(Number(form.pricingValue) || 0)}
+                    </span>
+                  )}
+                </div>
               </div>
               {isShop &&
                 previewPromotion &&
@@ -823,7 +846,8 @@ export default function PromotionEditor() {
                 )}
             </div>
             <p className={hint}>
-              Offer text: leave it empty to word it from the price.
+              Offer text: what the offer is for, e.g. “Design Services”. The
+              price is added for you. Leave it empty for the standard wording.
             </p>
             <p className={hint}>
               {isShop
@@ -973,6 +997,21 @@ export default function PromotionEditor() {
               <PromotionOrdersTable promotionId={promotion.id} />
             </Section>
           )}
+
+          <Section title="Promotion details">
+            <textarea
+              className={`${field} min-h-[120px] leading-6`}
+              value={form.detailsText}
+              disabled={readOnly}
+              maxLength={5000}
+              placeholder="Describe the promotion: who it's for, what's included, how it works."
+              onChange={(e) => set("detailsText", e.target.value)}
+            />
+            <p className={hint}>
+              Not shown on the homepage. Appears on the “View Details” card,
+              above the terms &amp; conditions.
+            </p>
+          </Section>
 
           <Section title="Terms & conditions">
             <textarea
