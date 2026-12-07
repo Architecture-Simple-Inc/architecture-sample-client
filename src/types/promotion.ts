@@ -27,8 +27,10 @@ export interface PromotionOffer {
 
 export interface Promotion extends PromotionOffer {
   id: string;
-  /** The admin's own wording of the offer; null when worded from the pricing. */
+  /** What the offer applies to ("Design Services"); null for the standard wording. */
   summaryText: string | null;
+  /** Shown on the View Details card, above the terms. */
+  detailsText: string | null;
   code: string;
   name: string;
   type: PromotionType;
@@ -85,6 +87,7 @@ export interface PromotionInput {
   startsAt?: string | null;
   endsAt?: string | null;
   termsText?: string;
+  detailsText?: string;
   productId?: string | null;
 }
 
@@ -107,6 +110,8 @@ export interface PublicOfferDetails extends PublicPromotion {
   isOpen: boolean;
   startsAt: string | null;
   endsAt: string | null;
+  /** The promotion described, above the terms. */
+  detailsText: string | null;
   termsText: string;
   termsVersion: number | null;
   timeZone: string;
