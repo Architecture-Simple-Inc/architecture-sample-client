@@ -27,6 +27,8 @@ export interface PromotionOffer {
 
 export interface Promotion extends PromotionOffer {
   id: string;
+  /** The admin's own wording of the offer; null when worded from the pricing. */
+  summaryText: string | null;
   code: string;
   name: string;
   type: PromotionType;
@@ -76,6 +78,7 @@ export interface PromotionInput {
   ctaLabel?: string;
   pricingType?: PromotionPricingType;
   pricingValue?: number;
+  summaryText?: string;
   allowCodeStacking?: boolean;
   limitType?: PromotionLimitType;
   quantityLimit?: number | null;

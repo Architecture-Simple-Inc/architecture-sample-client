@@ -76,6 +76,8 @@ interface FormState {
   ctaLabel: string;
   pricingType: PromotionPricingType;
   pricingValue: string;
+  /** The offer in words; empty to word it from the pricing. */
+  summaryText: string;
   allowCodeStacking: boolean;
   limitType: PromotionLimitType;
   quantityLimit: string;
@@ -94,6 +96,7 @@ const fromPromotion = (p: Promotion, tz: string): FormState => ({
   ctaLabel: p.ctaLabel,
   pricingType: p.pricingType,
   pricingValue: p.pricingValue ? String(p.pricingValue) : "",
+  summaryText: p.summaryText ?? "",
   allowCodeStacking: p.allowCodeStacking,
   limitType: p.limitType,
   quantityLimit: p.quantityLimit ? String(p.quantityLimit) : "",
@@ -109,22 +112,31 @@ const usd = (n: number) =>
     maximumFractionDigits: 2,
   })}`;
 
-/** Mirrors the server's pricing, so the preview matches what will publish. */
-function computeOffer(
+/** The offer worded from the pricing, as the server words it. */
+function autoSummary(
   type: PromotionType,
   pricingType: PromotionPricingType,
   value: number,
-  regular: number | null,
-): PromotionOffer {
+): string {
   const subject = type === "ARCHITECTURAL" ? " architectural services" : "";
-  const summary =
-    pricingType === "FIXED_PRICE"
+  return pricingType === "FIXED_PRICE"
       ? type === "ARCHITECTURAL"
         ? `Architectural Services for ${usd(value)}`
         : `Now ${usd(value)}`
       : pricingType === "PERCENT_OFF"
         ? `${value}% off${subject}`
         : `${usd(value)} off${subject}`;
+}
+
+/** Mirrors the server's pricing, so the preview matches what will publish. */
+function computeOffer(
+  type: PromotionType,
+  pricingType: PromotionPricingType,
+  value: number,
+  regular: number | null,
+  custom: string,
+): PromotionOffer {
+  const summary = custom.trim() || autoSummary(type, pricingType, value);
 
   let promotionalPrice: number | null = null;
   if (regular !== null) {
@@ -226,6 +238,7 @@ export default function PromotionEditor() {
         ctaLabel: defaults.ctaLabel.ARCHITECTURAL,
         pricingType: "PERCENT_OFF",
         pricingValue: "",
+        summaryText: "",
         allowCodeStacking: false,
         limitType: "QUANTITY",
         quantityLimit: "",
@@ -257,6 +270,7 @@ export default function PromotionEditor() {
     if (differs("pricingType")) out.pricingType = form.pricingType;
     if (differs("pricingValue") && form.pricingValue !== "")
       out.pricingValue = Number(form.pricingValue);
+    if (differs("summaryText")) out.summaryText = form.summaryText;
     if (differs("allowCodeStacking"))
       out.allowCodeStacking = form.allowCodeStacking;
     if (differs("limitType")) out.limitType = form.limitType;
@@ -300,6 +314,7 @@ export default function PromotionEditor() {
         form.pricingType,
         Number(form.pricingValue) || 0,
         regular,
+        form.summaryText,
       ),
       product:
         form.type === "SHOP" && selectedProduct
@@ -778,16 +793,38 @@ export default function PromotionEditor() {
                   onChange={(e) => set("pricingValue", e.target.value)}
                 />
               </div>
-              {previewPromotion && (
-                <p className="text-sm text-gray-700 pb-2">
-                  {isShop &&
-                  previewPromotion.offer.regularPrice !== null &&
-                  previewPromotion.offer.promotionalPrice !== null
-                    ? `${usd(previewPromotion.offer.regularPrice)} → ${usd(previewPromotion.offer.promotionalPrice)}`
-                    : previewPromotion.offer.summary}
-                </p>
-              )}
+              {/* The offer as the homepage words it. Left empty, it follows
+                  the pricing (the placeholder); typing replaces that wording. */}
+              <div className="space-y-1 min-w-0 flex-1">
+                <label className={label} htmlFor="promo-summary">
+                  Offer text
+                </label>
+                <input
+                  id="promo-summary"
+                  type="text"
+                  maxLength={80}
+                  className={field}
+                  value={form.summaryText}
+                  placeholder={autoSummary(
+                    form.type,
+                    form.pricingType,
+                    Number(form.pricingValue) || 0,
+                  )}
+                  onChange={(e) => set("summaryText", e.target.value)}
+                />
+              </div>
+              {isShop &&
+                previewPromotion &&
+                previewPromotion.offer.regularPrice !== null &&
+                previewPromotion.offer.promotionalPrice !== null && (
+                  <p className="text-sm text-gray-700 pb-2 whitespace-nowrap">
+                    {`${usd(previewPromotion.offer.regularPrice)} → ${usd(previewPromotion.offer.promotionalPrice)}`}
+                  </p>
+                )}
             </div>
+            <p className={hint}>
+              Offer text: leave it empty to word it from the price.
+            </p>
             <p className={hint}>
               {isShop
                 ? "Applied to the product price at checkout. Never below $0."

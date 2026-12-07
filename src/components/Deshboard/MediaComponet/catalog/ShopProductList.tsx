@@ -102,7 +102,9 @@ export default function ShopProductList() {
   );
 
   if (isLoading) {
-    return <p className="text-center text-sm text-gray-500 py-4">Loading items…</p>;
+    return (
+      <p className="text-center text-sm text-gray-500 py-4">Loading items…</p>
+    );
   }
   if (products.length === 0) {
     return (
@@ -115,18 +117,24 @@ export default function ShopProductList() {
     );
   }
 
+  // One block with the toolbar: the card's list spacing (space-y-4) would
+  // otherwise put a 16px gap under the Discount codes button.
   return (
-    <>
+    <div>
       {toolbar}
-      <div className="space-y-3 mt-2">
+      <div className="space-y-3 mt-1">
         {products.map((p) => (
           <div
             key={p.id}
-            className="flex items-center gap-3 pb-3 border-b border-gray-100 last:border-b-0"
+            className="flex items-center gap-3 pb-1 border-b border-gray-100 last:border-b-0"
           >
             <div className="h-12 w-12 shrink-0 rounded bg-gray-100 overflow-hidden flex items-center justify-center">
               {p.images[0] ? (
-                <img src={p.images[0].url} alt="" className="h-full w-full object-cover" />
+                <img
+                  src={p.images[0].url}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 <ImageIcon className="h-4 w-4 text-gray-400" />
               )}
@@ -147,31 +155,50 @@ export default function ShopProductList() {
                   {PRODUCT_STATUS_LABELS[p.status]}
                 </Badge>
                 {p.fulfillment === "PHYSICAL" && p.totalInventory === 0 && (
-                  <Badge className="text-[10px] bg-red-100 text-red-700">Out of stock</Badge>
+                  <Badge className="text-[10px] bg-red-100 text-red-700">
+                    Out of stock
+                  </Badge>
                 )}
               </div>
             </div>
             {canEdit && (
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0 cursor-pointer">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0 cursor-pointer"
+                  >
                     <MoreVertical className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-white">
-                  <DropdownMenuItem onClick={() => setEditingId(p.id)} className="cursor-pointer">
+                  <DropdownMenuItem
+                    onClick={() => setEditingId(p.id)}
+                    className="cursor-pointer"
+                  >
                     <Pencil className="mr-2 h-4 w-4 text-blue-600" /> Edit
                   </DropdownMenuItem>
                   {p.status !== "ACTIVE" ? (
-                    <DropdownMenuItem onClick={() => setStatus(p, "ACTIVE")} className="cursor-pointer">
+                    <DropdownMenuItem
+                      onClick={() => setStatus(p, "ACTIVE")}
+                      className="cursor-pointer"
+                    >
                       <Globe className="mr-2 h-4 w-4 text-green-600" /> Publish
                     </DropdownMenuItem>
                   ) : (
-                    <DropdownMenuItem onClick={() => setStatus(p, "INACTIVE")} className="cursor-pointer">
-                      <EyeOff className="mr-2 h-4 w-4 text-orange-600" /> Deactivate
+                    <DropdownMenuItem
+                      onClick={() => setStatus(p, "INACTIVE")}
+                      className="cursor-pointer"
+                    >
+                      <EyeOff className="mr-2 h-4 w-4 text-orange-600" />{" "}
+                      Deactivate
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem onClick={() => remove(p)} className="text-red-600 cursor-pointer">
+                  <DropdownMenuItem
+                    onClick={() => remove(p)}
+                    className="text-red-600 cursor-pointer"
+                  >
                     <Trash2 className="mr-2 h-4 w-4" /> Remove
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -181,7 +208,10 @@ export default function ShopProductList() {
         ))}
       </div>
 
-      <Dialog open={Boolean(editing)} onOpenChange={(o) => !o && setEditingId(null)}>
+      <Dialog
+        open={Boolean(editing)}
+        onOpenChange={(o) => !o && setEditingId(null)}
+      >
         <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col bg-white p-0 overflow-y-auto scrollbar-hide">
           <DialogHeader className="p-6 border-b border-gray-200">
             <DialogTitle>Edit Item: {editing?.title}</DialogTitle>
@@ -197,6 +227,6 @@ export default function ShopProductList() {
           </div>
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 }
