@@ -1,15 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { Expand, ImageIcon, Play, Shrink } from "lucide-react";
+import { VIDEO_CATEGORY_LABELS, type StudioVideo } from "@/types/catalog";
 import {
-  VIDEO_CATEGORY_LABELS,
-  type StudioVideo,
-} from "@/types/catalog";
-import { formatDuration, resolvePlayback, videoThumbnail } from "@/lib/videoEmbed";
+  formatDuration,
+  resolvePlayback,
+  videoThumbnail,
+} from "@/lib/videoEmbed";
 
 /**
  * A From the Studio video. The play button plays it inside the card; the
  * button in the corner takes the player full screen, and the same button
  * brings it back to the page.
+ *
+ * Only uploaded videos get that button. YouTube and other embedded players
+ * have their own full-screen control, and a second one beside it was a
+ * duplicate.
+ *
+ * iPhone Safari can't take a page element full screen, only a video itself:
+ * there the button uses the video's own full screen when it is playing, and
+ * otherwise fills the window with the player.
  */
 export default function StudioVideoCard({
   video,
@@ -21,7 +30,24 @@ export default function StudioVideoCard({
 }) {
   const [playing, setPlaying] = useState(false);
   const frame = useRef<HTMLDivElement | null>(null);
+  const player = useRef<HTMLVideoElement | null>(null);
   const [isFullScreen, setIsFullScreen] = useState(false);
+  /** The window-filling fallback, where the browser has no full screen. */
+  const [filling, setFilling] = useState(false);
+  const expanded = isFullScreen || filling;
+
+  // While filling the window: Esc leaves, and the page behind doesn't scroll.
+  useEffect(() => {
+    if (!filling) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFilling(false);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [filling]);
 
   // Follow the browser's own state, so Esc, the video's native button or any
   // other way out of full screen leaves the corner button showing the right
@@ -45,6 +71,10 @@ export default function StudioVideoCard({
   const duration = formatDuration(video.duration);
 
   const toggleFullScreen = () => {
+    if (filling) {
+      setFilling(false);
+      return;
+    }
     if (isFullScreen) {
       const doc = document as Document & { webkitExitFullscreen?: () => void };
       if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
@@ -53,24 +83,50 @@ export default function StudioVideoCard({
     }
     setPlaying(true);
     const el = frame.current as
-      | (HTMLDivElement & { webkitRequestFullscreen?: () => void })
-      | null;
+      (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null;
     // Must run inside the click itself; browsers refuse full screen otherwise.
-    if (el?.requestFullscreen) el.requestFullscreen().catch(() => {});
-    else el?.webkitRequestFullscreen?.();
+    if (el?.requestFullscreen) {
+      el.requestFullscreen().catch(() => setFilling(true));
+      return;
+    }
+    if (el?.webkitRequestFullscreen) {
+      el.webkitRequestFullscreen();
+      return;
+    }
+    // iPhone: the video's own full screen if it is already on the page,
+    // otherwise fill the window.
+    const video = player.current as
+      (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (video?.webkitEnterFullscreen) {
+      try {
+        video.webkitEnterFullscreen();
+        return;
+      } catch {
+        // Not ready yet: fall through.
+      }
+    }
+    setFilling(true);
   };
 
   return (
     <article
       id={`studio-video-${video.id}`}
       className={`rounded-xl border bg-white flex flex-col overflow-hidden scroll-mt-24 transition-shadow duration-500 ${
-        highlighted ? "border-black ring-2 ring-black/80 shadow-xl" : "border-gray-300"
+        highlighted
+          ? "border-black ring-2 ring-black/80 shadow-xl"
+          : "border-gray-300"
       }`}
     >
-      <div ref={frame} className="relative aspect-video bg-black overflow-hidden">
+      <div
+        ref={frame}
+        className={`bg-black overflow-hidden ${
+          filling ? "fixed inset-0 z-[200]" : "relative aspect-video"
+        }`}
+      >
         {playing ? (
           playback.kind === "file" ? (
             <video
+              ref={player}
               src={playback.src}
               controls
               autoPlay
@@ -122,23 +178,23 @@ export default function StudioVideoCard({
           {VIDEO_CATEGORY_LABELS[video.category]}
         </span>
 
-        <button
-          type="button"
-          onClick={toggleFullScreen}
-          aria-label={
-            isFullScreen
-              ? "Exit full screen"
-              : `Play ${video.title} full screen`
-          }
-          title={isFullScreen ? "Exit full screen" : "Full screen"}
-          className="absolute bottom-2 right-2 z-10 rounded bg-black/55 p-1.5 text-white hover:bg-black/80 cursor-pointer"
-        >
-          {isFullScreen ? (
-            <Shrink className="h-4 w-4" />
-          ) : (
-            <Expand className="h-4 w-4" />
-          )}
-        </button>
+        {playback.kind === "file" && (
+          <button
+            type="button"
+            onClick={toggleFullScreen}
+            aria-label={
+              expanded ? "Exit full screen" : `Play ${video.title} full screen`
+            }
+            title={expanded ? "Exit full screen" : "Full screen"}
+            className="absolute bottom-2 right-2 z-10 rounded bg-black/55 p-1.5 text-white hover:bg-black/80 cursor-pointer"
+          >
+            {expanded ? (
+              <Shrink className="h-4 w-4" />
+            ) : (
+              <Expand className="h-4 w-4" />
+            )}
+          </button>
+        )}
       </div>
 
       <div className="flex items-start justify-between gap-3 px-3 py-2 text-sm">
@@ -146,7 +202,8 @@ export default function StudioVideoCard({
           {video.title}
         </h2>
         <span className="shrink-0 text-gray-600 text-xs pt-0.5">
-          Uploaded: {new Date(video.uploadDate).toLocaleDateString("en-US", {
+          Uploaded:{" "}
+          {new Date(video.uploadDate).toLocaleDateString("en-US", {
             month: "2-digit",
             day: "2-digit",
             year: "2-digit",
@@ -157,7 +214,9 @@ export default function StudioVideoCard({
           clamped paragraph it let a sliver of a fourth line show through. */}
       {video.description && (
         <div className="px-3 pb-3 -mt-1">
-          <p className="text-xs text-gray-600 line-clamp-3">{video.description}</p>
+          <p className="text-xs text-gray-600 line-clamp-3">
+            {video.description}
+          </p>
         </div>
       )}
     </article>
